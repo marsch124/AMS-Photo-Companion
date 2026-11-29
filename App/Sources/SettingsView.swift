@@ -74,7 +74,7 @@ struct HowItWorksView: View {
                 if let pic = part.picture { GuidePicture(name: pic) }
                 ForEach(Array(part.lines.enumerated()), id: \.offset) { i, line in
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        Text("\(i + 1)").font(.caption.weight(.bold)).foregroundStyle(.white)
+                        Text("\(i + 1)").font(.caption.weight(.bold)).foregroundStyle(Theme.mainWords)
                             .frame(width: 18, height: 18).background(Theme.main, in: Circle())
                         Text(line).font(.subheadline)
                     }

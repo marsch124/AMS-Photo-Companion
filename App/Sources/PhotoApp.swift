@@ -9,7 +9,10 @@ struct PhotoApp: App {
     var body: some Scene {
         WindowGroup {
             Root(demo: demo)
+                // A Stream Deck link must not open a second window on the Mac.
+                .handlesExternalEvents(preferring: ["*"], allowing: ["*"])
         }
+        .handlesExternalEvents(matching: ["*"])
         #if os(macOS)
         .defaultSize(width: 1200, height: 800)
         #endif
@@ -55,6 +58,7 @@ struct Root: View {
     @ViewBuilder private var remoteView: some View {
         if let remote {
             RemoteView(model: remote)
+                .onOpenURL { remote.open($0) }
         } else {
             Color.black.onAppear { remote = RemoteModel(demo: demo) }
         }

@@ -14,9 +14,11 @@ final class RemoteScreenTests: XCTestCase {
         }
         #endif
         XCTAssertTrue(app.buttons["shutterButton"].waitForExistence(timeout: 10))
-        for id in ["proButton", "photosButton", "settingsButton", "mode-video", "lens-1"] {
+        for id in ["proButton", "photosButton", "settingsButton", "mode-video", "lens-1", "shapeButton"] {
             XCTAssertTrue(app.buttons[id].exists, "missing \(id)")
         }
+        app.buttons["shapeButton"].tap()
+        XCTAssertTrue(app.buttons["shapeButton"].staticTexts["16:9"].waitForExistence(timeout: 3) || app.staticTexts["16:9"].exists)
         app.buttons["proButton"].tap()
         XCTAssertTrue(app.buttons["allAuto"].waitForExistence(timeout: 5))
     }

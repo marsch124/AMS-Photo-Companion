@@ -20,6 +20,13 @@ struct CameraScreen: View {
                 if demo { DemoScene() } else { PreviewView(engine: engine) }
             }
             .ignoresSafeArea()
+            GeometryReader { g in
+                let r = fitted(CGSize(width: engine.state.aspect, height: 1), in: g.size)
+                ShapeBands(shape: engine.state.mode == .video ? .sixteenNine : engine.state.shape, size: r.size)
+                    .frame(width: r.width, height: r.height).offset(x: r.minX, y: r.minY)
+            }
+            .ignoresSafeArea()
+            .allowsHitTesting(false)
             if engine.steered && dim { Color.black.opacity(0.6).ignoresSafeArea() }
             if engine.steered { steered } else { alone }
             if let c = engine.state.countdown {
@@ -60,10 +67,17 @@ struct CameraScreen: View {
                     Button { engine.run(.setZoom(lens.factor)) } label: {
                         Text(LensRules.label(on ? s.zoom : lens.factor, selected: on))
                             .font(.footnote.weight(.semibold))
-                            .foregroundStyle(on ? Theme.lens : .white)
+                            .foregroundStyle(on ? .black : .white)
                             .frame(width: 38, height: 38)
-                            .background(.black.opacity(0.5), in: Circle())
+                            .background(on ? Color.white : Color.black.opacity(0.5), in: Circle())
                     }
+                }
+                if engine.state.mode != .video {
+                    Button { engine.run(.aspect(engine.state.shape.next)) } label: {
+                        Text(engine.state.shape.title).font(.footnote.weight(.semibold)).foregroundStyle(.white)
+                            .frame(width: 48, height: 38).background(.black.opacity(0.5), in: Capsule())
+                    }
+                    .accessibilityIdentifier("shapeButton")
                 }
             }
             ModeSwitch(mode: engine.state.mode, locked: engine.state.recording || engine.state.timelapse.running) { engine.run(.mode($0)) }

@@ -1,0 +1,4 @@
+0.2 — update BOTH the iPhone and the iPad (or Mac): the two must have the same version.
+1. Picture shape: the "4:3" button in the right column switches 4:3 → 16:9 → 1:1; the darkened bands are cut off. Take a photo in 1:1 and check it is square in the iPhone's Photos and on the iPad.
+2. New Kodak look: yellow app icon with thin black lines; yellow main buttons with red words; the chosen lens and the focus square are white.
+3. Stream Deck (Mac): the "Photo" key on Life › Money & home opens the app; with the app in front, the Photo page comes up by itself. Try Shutter, Zoom in/out, 1×, Brighter, Timer, Shape.

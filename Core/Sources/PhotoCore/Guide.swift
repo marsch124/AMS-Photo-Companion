@@ -2,8 +2,8 @@ import Foundation
 
 /// The single source for the version the app shows, "What's new", "How it works" and "Signs in this app".
 public enum Guide {
-    public static let appVersion = "0.1"
-    public static let build = "1"
+    public static let appVersion = "0.2"
+    public static let build = "2"
 
     public struct Release: Identifiable, Sendable {
         public let version: String
@@ -33,6 +33,25 @@ public enum Guide {
     }
 
     public static let releases: [Release] = [
+        Release(version: "0.2 (build 2)", date: "29 Nov 2026", lines: [
+            "New: picture shapes. A button \"4:3\" in the right column (under Live Photo and Burst, above Helpers) changes the shape: 4:3 → 16:9 → 1:1. The word under the symbol is the shape.",
+            "New: 4:3 is the camera's own full picture (before: always 4:3). 16:9 and 1:1 are cut from the middle.",
+            "New: the live picture on the iPad or Mac and on the iPhone shows the parts that will be cut off darkened, so you frame exactly.",
+            "New: photos, burst, time-lapse and Live Photos are cut to the shape on the iPhone before they are saved in Photos and sent to the iPad or Mac.",
+            "New: videos are always 16:9; the shape button is hidden in Video.",
+            "New: RAW files stay the full 4:3 picture (1 file); the normal copy (1 file) is cut.",
+            "New: the shape follows the picture. An upright picture in 16:9 is tall (9:16).",
+            "New: AMS Photo Companion can be steered from the Stream Deck (AMS Deck Mate) on the Mac. The shape button is a key there too.",
+            "New: a Deck Mate page \"Photo\" with 15 keys comes up by itself when AMS Photo Companion is in front on the Mac. Keys: Shutter, Photo, Video, Time-lapse, Timer (Off → 3 s → 10 s), .5×, 1×, 2×, Zoom in, Zoom out, Brighter, Darker, Lock, Shape (4:3 → 16:9 → 1:1) and Photos.",
+            "New: a key \"Photo\" on Life › Money & home (a place that was free) opens the app.",
+            "Changed: new look in Kodak colours. App icon before: plum tile with white lines (1.9 thick). Now: Kodak yellow tile with thin black lines (0.9).",
+            "Changed: the main buttons (Connect, Save to Photos, Disconnect, Done in Pro…) before: indigo with white words. Now: Kodak yellow with Kodak red words.",
+            "Changed: the numbered circles in How it works are now yellow with red numbers.",
+            "Changed: yellow now means only \"main button\". Before, yellow also marked the chosen lens, the focus square and \"Locked\" (3 places). Now these 3 are white.",
+            "Changed: the chosen lens button is a white circle with a dark number and ×; the focus square is white; \"Locked\" is white.",
+            "Changed: Burst and Live Photo, when switched on, show a light circle behind them (before: yellow).",
+            "Updated: How it works (new part \"Stream Deck\", changed parts \"The live picture\" and \"Taking pictures\"), Signs in this app (2 new signs, 3 changed) and the specification.",
+        ]),
         Release(version: "0.1 (build 1)", date: "29 Nov 2026", lines: [
             "New: one app on iPhone, iPad and Mac. The iPhone is the camera; the iPad or Mac shows its live picture and steers everything.",
             "New: the devices link straight to each other, like AirDrop. No Wi-Fi network is needed; Wi-Fi and Bluetooth must be on and the devices close together. The iPad or Mac finds the iPhone by itself and reconnects to the last one.",
@@ -70,7 +89,7 @@ public enum Guide {
         ]),
         Part(title: "The live picture", picture: "remote", lines: [
             "The iPhone's picture is on the left, a quarter of a second behind.",
-            "Tap the picture to set focus and brightness there.",
+            "Tap the picture to set focus and brightness there (white square, if you like).",
             "Press and hold to lock them; tap again to unlock.",
             "Pinch, the lens buttons or the slider change the zoom.",
             "The sun slider makes the picture brighter or darker.",
@@ -81,6 +100,13 @@ public enum Guide {
             "Flash, Timer, Burst and Live Photo are above it.",
             "A timer shows a big orange countdown; press the shutter to cancel.",
             "Time-lapse takes one photo every 2 s up to every 5 min.",
+            "The shape button (4:3, 16:9, 1:1) cuts the picture; the darkened parts are cut off.",
+        ]),
+        Part(title: "Stream Deck", picture: nil, lines: [
+            "On the Mac, the Photo page comes up by itself when AMS Photo Companion is in front.",
+            "Its 15 keys: Shutter, Photo, Video, Time-lapse, Timer, .5×, 1×, 2×, Zoom in, Zoom out, Brighter, Darker, Lock, Shape and Photos.",
+            "The key \"Photo\" on Life › Money & home opens the app.",
+            "Nothing happens when no iPhone is connected.",
         ]),
         Part(title: "Helpers", picture: "helpers", lines: [
             "Open the Helpers menu and switch on what you want.",
@@ -121,19 +147,20 @@ public enum Guide {
     public static let signs: [Sign] = [
         Sign(symbol: "bolt.fill", colour: nil, name: "Flash", meaning: "Off, Auto or On; amber when on."),
         Sign(symbol: "timer", colour: nil, name: "Timer", meaning: "Waits 3 or 10 seconds before the photo."),
-        Sign(symbol: "square.stack.3d.up", colour: nil, name: "Burst", meaning: "10 photos in a row."),
-        Sign(symbol: "livephoto", colour: nil, name: "Live Photo", meaning: "A photo with a moment of movement; yellow when on."),
+        Sign(symbol: "square.stack.3d.up", colour: nil, name: "Burst", meaning: "10 photos in a row; a light circle behind it when on."),
+        Sign(symbol: "livephoto", colour: nil, name: "Live Photo", meaning: "A photo with a moment of movement; a light circle behind it when on."),
+        Sign(symbol: "aspectratio", colour: nil, name: "Shape", meaning: "4:3, 16:9 or 1:1; the dark parts are cut off."),
         Sign(symbol: "square.grid.3x3", colour: nil, name: "Helpers", meaning: "Opens the menu with grid, level and the other helpers."),
         Sign(symbol: "slider.horizontal.3", colour: nil, name: "Pro", meaning: "Opens ISO, shutter speed, white balance and focus."),
         Sign(symbol: "circle", colour: nil, name: "Shutter ring", meaning: "Takes the photo, or starts and stops video and time-lapse."),
-        Sign(symbol: "viewfinder", colour: nil, name: "Yellow square", meaning: "Where focus and brightness are set."),
-        Sign(symbol: "lock.fill", colour: nil, name: "Locked", meaning: "Focus and brightness are held until you tap again."),
-        Sign(symbol: "camera.lens", colour: nil, name: "Lens button with ×", meaning: "The lens in use, for example 2×."),
+        Sign(symbol: "viewfinder", colour: nil, name: "White square", meaning: "Where focus and brightness are set."),
+        Sign(symbol: "lock.fill", colour: nil, name: "Locked", meaning: "White; focus and brightness are held until you tap again."),
+        Sign(symbol: "camera.lens", colour: nil, name: "White circle with ×", meaning: "The lens in use, for example 2×."),
         Sign(symbol: "battery.50", colour: nil, name: "Battery", meaning: "The iPhone's charge; a plug means it is charging."),
         Sign(symbol: "thermometer.medium", colour: nil, name: "Heat", meaning: "Warm or Hot; when hot the picture gets less sharp."),
         Sign(symbol: "record.circle", colour: nil, name: "Recording", meaning: "A video is being recorded; the time runs beside it."),
         Sign(symbol: nil, colour: "pro", name: "Purple dot", meaning: "Something is set by hand in Pro."),
-        Sign(symbol: nil, colour: "lens", name: "Yellow", meaning: "Lens and focus: lens buttons, focus square, Locked."),
+        Sign(symbol: nil, colour: "lens", name: "White", meaning: "Lens and focus: chosen lens, focus square, Locked."),
         Sign(symbol: nil, colour: "flash", name: "Amber", meaning: "Flash is on."),
         Sign(symbol: nil, colour: "timer", name: "Orange", meaning: "Timed shooting: timer, countdown, time-lapse."),
         Sign(symbol: nil, colour: "record", name: "Red", meaning: "A video is being recorded."),
@@ -141,6 +168,7 @@ public enum Guide {
         Sign(symbol: nil, colour: "sharp", name: "Blue", meaning: "Points on sharp edges."),
         Sign(symbol: nil, colour: "level", name: "Green", meaning: "The iPhone is straight."),
         Sign(symbol: nil, colour: "proPurple", name: "Purple", meaning: "Pro: set by hand."),
-        Sign(symbol: nil, colour: "main", name: "Indigo", meaning: "Main buttons, like Connect and Save to Photos."),
+        Sign(symbol: nil, colour: "main", name: "Yellow", meaning: "Main buttons (Kodak yellow with red words), like Connect and Save to Photos."),
+        Sign(symbol: "rectangle.dashed", colour: nil, name: "Darkened bands", meaning: "Cut off by the chosen shape."),
     ]
 }

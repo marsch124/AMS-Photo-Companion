@@ -258,6 +258,7 @@ final class CameraEngine: NSObject, @unchecked Sendable {
         case let .timelapseInterval(s): state.timelapse.interval = s; publish()
         case let .overlays(set): queue.async { self.overlays = set }
         case .keyFrame: queue.async { self.encoder.requestKeyFrame() }
+        case let .aspect(a): state.shape = a
         }
         publish()
     }
@@ -433,6 +434,7 @@ final class CameraEngine: NSObject, @unchecked Sendable {
     func takePhoto(fast: Bool = false) {
         let s = state
         let angle = captureAngle
+        let shape = state.shape
         queue.async {
             guard self.configured else { return }
             let out = self.photoOutput
@@ -453,7 +455,7 @@ final class CameraEngine: NSObject, @unchecked Sendable {
                 settings.livePhotoMovieFileURL = FileManager.default.temporaryDirectory.appendingPathComponent("live-\(UUID().uuidString).mov")
             }
             if let c = out.connection(with: .video), c.isVideoRotationAngleSupported(angle) { c.videoRotationAngle = angle }
-            let p = PhotoProcessor { [weak self] processor in self?.finished(processor) }
+            let p = PhotoProcessor(shape: shape) { [weak self] processor in self?.finished(processor) }
             self.processors[settings.uniqueID] = p
             out.capturePhoto(with: settings, delegate: p)
         }
@@ -591,10 +593,12 @@ final class PhotoProcessor: NSObject, AVCapturePhotoCaptureDelegate, @unchecked 
     private var raw: Data?
     private var liveURL: URL?
     private let done: (PhotoProcessor) -> Void
+    private let shape: AspectRatio
     let fileName: String
 
-    init(done: @escaping (PhotoProcessor) -> Void) {
+    init(shape: AspectRatio, done: @escaping (PhotoProcessor) -> Void) {
         self.done = done
+        self.shape = shape
         let f = DateFormatter(); f.dateFormat = "yyyyMMdd-HHmmss-SSS"
         fileName = "AMS-\(f.string(from: Date())).heic"
     }
@@ -605,7 +609,8 @@ final class PhotoProcessor: NSObject, AVCapturePhotoCaptureDelegate, @unchecked 
 
     func photoOutput(_ output: AVCapturePhotoOutput, didFinishProcessingPhoto photo: AVCapturePhoto, error: Error?) {
         guard error == nil, let data = photo.fileDataRepresentation() else { return }
-        if photo.isRawPhoto { raw = data } else { self.photo = data }
+        // The normal copy is cut to the chosen shape; RAW stays the full picture.
+        if photo.isRawPhoto { raw = data } else { self.photo = shape.crop(data) }
     }
 
     func photoOutput(_ output: AVCapturePhotoOutput, didFinishProcessingLivePhotoToMovieFileAt url: URL, duration: CMTime,

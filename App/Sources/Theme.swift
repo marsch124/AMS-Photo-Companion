@@ -2,8 +2,8 @@ import SwiftUI
 
 /// Each colour means ONE thing in the whole app (see Signs in this app).
 enum Theme {
-    /// Lens and focus: lens buttons, the focus square, "Locked".
-    static let lens = Color(red: 1.00, green: 0.80, blue: 0.00)
+    /// Lens and focus: the chosen lens, the focus square, "Locked" (white since 0.2; yellow means main buttons only).
+    static let lens = Color.white
     /// Flash on.
     static let flash = Color(red: 0.96, green: 0.62, blue: 0.10)
     /// Timed shooting: timer, countdown, time-lapse.
@@ -18,12 +18,13 @@ enum Theme {
     static let level = Color(red: 0.25, green: 0.82, blue: 0.40)
     /// Pro, set by hand.
     static let pro = Color(red: 0.62, green: 0.42, blue: 0.95)
-    /// Main buttons: Connect, Save to Photos.
-    static let main = Color(red: 0.33, green: 0.36, blue: 0.88)
+    /// Main buttons: Connect, Save to Photos — Kodak yellow with Kodak red words (0.2).
+    static let main = Color(red: 0.98, green: 0.73, blue: 0.09)
+    static let mainWords = Color(red: 0.86, green: 0.14, blue: 0.16)
 
     static func named(_ name: String?) -> Color {
         switch name {
-        case "lens": lens
+        case "lens": .primary
         case "flash": flash
         case "timer": timer
         case "record": record
@@ -40,10 +41,11 @@ enum Theme {
 /// A full-colour main button (never grey).
 struct MainButtonStyle: ButtonStyle {
     var colour: Color = Theme.main
+    var words: Color? = nil
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.headline)
-            .foregroundStyle(.white)
+            .foregroundStyle(words ?? (colour == Theme.main ? Theme.mainWords : .white))
             .padding(.horizontal, 16).padding(.vertical, 9)
             .background(colour.opacity(configuration.isPressed ? 0.75 : 1), in: Capsule())
     }

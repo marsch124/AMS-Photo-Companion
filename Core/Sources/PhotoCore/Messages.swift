@@ -158,6 +158,8 @@ public enum Command: Codable, Equatable, Sendable {
     case timelapseInterval(Double)
     case overlays(OverlaySet)
     case keyFrame
+    /// The picture shape for photos (0.2).
+    case aspect(AspectRatio)
 }
 
 /// Which picture checks the camera should work out and send.
@@ -237,5 +239,7 @@ public struct CameraState: Codable, Equatable, Sendable {
     public var photosTaken = 0
     /// Width ÷ height of the live picture.
     public var aspect: Double = 3.0 / 4.0
+    /// The picture shape photos are cut to (0.2).
+    public var shape: AspectRatio = .fourThree
     public init() {}
 }

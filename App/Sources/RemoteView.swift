@@ -5,25 +5,23 @@ import SwiftUI
 struct RemoteView: View {
     @Bindable var model: RemoteModel
     @State private var showPro = false
-    @State private var showPhotos = false
-    @State private var showSettings = false
 
     var body: some View {
         Group {
             if model.connected {
                 live
             } else {
-                LookingView(model: model, showSettings: $showSettings)
+                LookingView(model: model, showSettings: $model.showSettings)
             }
         }
-        .sheet(isPresented: $showSettings) { SettingsView(remote: model) }
-        .sheet(isPresented: $showPhotos) { PhotosPage(model: model) }
+        .sheet(isPresented: $model.showSettings) { SettingsView(remote: model) }
+        .sheet(isPresented: $model.showPhotos) { PhotosPage(model: model) }
         .onAppear {
             guard model.demo else { return }
             let args = ProcessInfo.processInfo.arguments
             showPro = args.contains("-demoPro")
-            showPhotos = args.contains("-demoPhotos")
-            showSettings = args.contains("-demoSettings")
+            model.showPhotos = args.contains("-demoPhotos")
+            model.showSettings = args.contains("-demoSettings")
         }
     }
 
@@ -39,7 +37,7 @@ struct RemoteView: View {
                         .transition(.move(edge: .trailing))
                 }
             }
-            SideColumn(model: model, showPro: $showPro, showPhotos: $showPhotos, showSettings: $showSettings)
+            SideColumn(model: model, showPro: $showPro, showPhotos: $model.showPhotos, showSettings: $model.showSettings)
         }
         .background(Color.black)
         .animation(.snappy(duration: 0.25), value: showPro)
@@ -65,6 +63,11 @@ struct LivePicture: View {
                 .frame(width: rect.width, height: rect.height)
                 .offset(x: rect.minX, y: rect.minY)
                 .accessibilityIdentifier("livePicture")
+
+                ShapeBands(shape: model.state.mode == .video ? .sixteenNine : model.state.shape, size: rect.size)
+                    .frame(width: rect.width, height: rect.height)
+                    .offset(x: rect.minX, y: rect.minY)
+                    .allowsHitTesting(false)
 
                 HelperLayer(model: model)
                     .frame(width: rect.width, height: rect.height)
@@ -257,20 +260,20 @@ struct BottomBar: View {
                     Button { model.send(.setZoom(lens.factor)) } label: {
                         Text(LensRules.label(on ? s.zoom : lens.factor, selected: on))
                             .font(.footnote.weight(.semibold).monospacedDigit())
-                            .foregroundStyle(on ? Theme.lens : .white)
+                            .foregroundStyle(on ? .black : .white)
                             .frame(width: 38, height: 38)
-                            .background(.white.opacity(0.14), in: Circle())
+                            .background(on ? Color.white : Color.white.opacity(0.14), in: Circle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("lens-\(lens.label)")
                 }
             }
             HStack(spacing: 6) {
-                Image(systemName: "plus.magnifyingglass").foregroundStyle(Theme.lens)
+                Image(systemName: "plus.magnifyingglass")
                 Slider(value: Binding(get: { log(s.zoom) }, set: { v in
                     let z = exp(v); model.state.zoom = z; model.send(.setZoom(z))
                 }), in: log(s.minZoom)...log(max(s.maxZoom, s.minZoom + 0.1)))
-                .tint(Theme.lens)
+                .tint(.white)
                 .accessibilityIdentifier("zoomSlider")
             }
             .frame(maxWidth: 220)
@@ -328,14 +331,18 @@ struct SideColumn: View {
             }
             .accessibilityIdentifier("timerButton")
             if s.mode == .photo {
-                ColumnButton(symbol: "square.stack.3d.up", word: "Burst", tint: s.burst ? Theme.lens : .white) { model.send(.burst(!s.burst)) }
+                ColumnButton(symbol: "square.stack.3d.up", word: "Burst", on: s.burst) { model.send(.burst(!s.burst)) }
                     .accessibilityIdentifier("burstButton")
                 if s.livePhotoAvailable {
-                    ColumnButton(symbol: s.livePhoto ? "livephoto" : "livephoto.slash", word: "Live", tint: s.livePhoto ? Theme.lens : .white) {
+                    ColumnButton(symbol: s.livePhoto ? "livephoto" : "livephoto.slash", word: "Live", on: s.livePhoto) {
                         model.send(.livePhoto(!s.livePhoto))
                     }
                     .accessibilityIdentifier("liveButton")
                 }
+            }
+            if s.mode != .video {
+                ColumnButton(symbol: "aspectratio", word: s.shape.title) { model.send(.aspect(s.shape.next)) }
+                    .accessibilityIdentifier("shapeButton")
             }
             if s.mode == .timelapse {
                 Menu {
@@ -389,9 +396,12 @@ struct ColumnLabel: View {
     let symbol: String
     let word: String
     var tint: Color = .white
+    /// Switched on (burst, Live Photo): a light circle behind the sign.
+    var on = false
     var body: some View {
         VStack(spacing: 2) {
-            Image(systemName: symbol).font(.title3).frame(height: 24)
+            Image(systemName: symbol).font(.title3).frame(width: 34, height: 28)
+                .background(on ? Color.white.opacity(0.28) : .clear, in: Capsule())
             Text(word).font(.caption2).lineLimit(1).minimumScaleFactor(0.7)
         }
         .foregroundStyle(tint)
@@ -404,9 +414,26 @@ struct ColumnButton: View {
     let symbol: String
     let word: String
     var tint: Color = .white
+    var on = false
     let action: () -> Void
     var body: some View {
-        Button(action: action) { ColumnLabel(symbol: symbol, word: word, tint: tint) }.buttonStyle(.plain)
+        Button(action: action) { ColumnLabel(symbol: symbol, word: word, tint: tint, on: on) }.buttonStyle(.plain)
+    }
+}
+
+/// Darkens the parts the chosen shape cuts off.
+struct ShapeBands: View {
+    let shape: AspectRatio
+    let size: CGSize
+    var body: some View {
+        let keep = shape.keep(width: size.width, height: size.height)
+        Canvas { ctx, sz in
+            var p = Path(CGRect(origin: .zero, size: sz))
+            p.addRect(keep)
+            ctx.fill(p, with: .color(.black.opacity(0.55)), style: FillStyle(eoFill: true))
+            if keep.size != sz { ctx.stroke(Path(keep), with: .color(.white.opacity(0.7)), lineWidth: 1) }
+        }
+        .accessibilityIdentifier("shapeBands")
     }
 }
 

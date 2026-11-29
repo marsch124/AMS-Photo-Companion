@@ -23,6 +23,8 @@ final class RemoteModel {
     var overlay: OverlayFrame?
     var photos: [Received] = []
     var note: String?
+    var showPhotos = false
+    var showSettings = false
     var videoSize: CGSize = CGSize(width: 960, height: 1280)
     /// Shown helpers (kept on this device).
     var helpers = Helpers.load() { didSet { helpers.save(); sendOverlays() } }
@@ -70,6 +72,20 @@ final class RemoteModel {
     func send(_ c: Command) {
         if demo { demoApply(c); return }
         client.send(c)
+    }
+
+    /// A Stream Deck key (AMS Deck Mate) pressed a link: amsphoto://shutter, amsphoto://zoom/in …
+    func open(_ url: URL) {
+        switch PhotoLink.action(url, state: state) {
+        case .photos?: showPhotos = true
+        case .settings?: showSettings = true
+        case let .command(c)?:
+            guard connected else { show("Connect your iPhone first"); return }
+            if case let .setZoom(z) = c { state.zoom = z }
+            if case let .exposureBias(b) = c { state.exposureBias = b }
+            send(c)
+        case nil: break
+        }
     }
 
     private func foundChanged(_ list: [RemoteClient.Found]) {
@@ -194,6 +210,7 @@ final class RemoteModel {
         let args = ProcessInfo.processInfo.arguments
         helpers = Helpers()  // the demo always starts from the standard helpers
         if args.contains("-demoSharp") { helpers.peaking = true }
+        if args.contains("-demoShape") { state.shape = .sixteenNine }
         if args.contains("-demoRecording") { state.mode = .video; state.recording = true; state.recordingSeconds = 42 }
         if args.contains("-demoTimelapse") {
             state.mode = .timelapse; state.timelapse.running = true; state.timelapse.taken = 12; state.timelapse.nextIn = 3
@@ -230,6 +247,7 @@ final class RemoteModel {
         case let .manualFocus(v): state.manual.focusAuto = v == nil; if let v { state.manual.lensPosition = v }
         case .allAuto: state.manual = ManualState(); state.locked = false; state.exposureBias = 0
         case let .timelapseInterval(s): state.timelapse.interval = s
+        case let .aspect(a): state.shape = a
         default: break
         }
     }
