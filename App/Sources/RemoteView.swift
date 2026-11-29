@@ -20,7 +20,7 @@ struct RemoteView: View {
             guard model.demo else { return }
             let args = ProcessInfo.processInfo.arguments
             showPro = args.contains("-demoPro")
-            model.showPhotos = args.contains("-demoPhotos")
+            model.showPhotos = args.contains("-demoPhotos") || args.contains("-demoSort")
             model.showSettings = args.contains("-demoSettings")
         }
     }

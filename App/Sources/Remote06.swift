@@ -17,7 +17,7 @@ struct Overlay06: View {
                     .opacity(model.ghostOpacity)
                     .accessibilityIdentifier("ghostImage")
             }
-            if let w = s.motionWatch {
+            if s.mode == .photo, let w = s.motionWatch {
                 BoxMark(box: w.box, size: size, colour: Theme.motion, dashed: true, label: "Movement")
                     .accessibilityIdentifier("motionBox")
             }
@@ -115,7 +115,7 @@ struct Strip06: View {
                     small("Cancel", id: "motionCancel") { model.drawingMotion = false }
                 }
             }
-            if let w = s.motionWatch {
+            if s.mode == .photo, let w = s.motionWatch {
                 row("Takes a photo when something moves in the box", symbol: "figure.walk.motion", tint: Theme.motion, id: "motionRow") {
                     Menu {
                         Picker("Sensitivity", selection: Binding(get: { w.sensitivity }, set: { model.send(.motionWatch(MotionWatch(box: w.box, sensitivity: $0))) })) {
@@ -151,7 +151,7 @@ struct Strip06: View {
                     small("Ghost off", id: "ghostOff") { model.clearGhost() }
                 }
             }
-            if let b = s.blur, s.blurAvailable == true {
+            if s.mode == .photo, (s.kind ?? .normal) == .normal, let b = s.blur, s.blurAvailable == true {
                 HStack(spacing: 8) {
                     Image(systemName: "camera.aperture")
                     Text("Blur").font(.footnote.weight(.semibold))
@@ -172,8 +172,9 @@ struct Strip06: View {
                 }
             }
         }
-        if model.drawingMotion || s.motionWatch != nil || model.following || s.tracking != nil || model.ghost != nil
-            || (s.blur != nil && s.blurAvailable == true) || (s.binned ?? 0) > 0 {
+        let photo = s.mode == .photo
+        if model.drawingMotion || (photo && s.motionWatch != nil) || model.following || s.tracking != nil || model.ghost != nil
+            || (photo && s.blur != nil && s.blurAvailable == true && (s.kind ?? .normal) == .normal) || (s.binned ?? 0) > 0 {
             rows
                 .foregroundStyle(.white)
                 .padding(.horizontal, 12).padding(.vertical, 6)

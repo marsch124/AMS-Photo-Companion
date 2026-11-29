@@ -361,7 +361,7 @@ final class RemoteModel {
         }
         if args.contains("-demo06") {
             state.holdStill = true; state.steadiness = 0.9; state.waitingForStill = false; state.alignShots = true
-            state.kind = .hdr
+            state.kind = .normal
             state.motionWatch = MotionWatch(box: Box(x: 0.55, y: 0.30, w: 0.30, h: 0.30), sensitivity: 2)
             state.tracking = Box(x: 0.30, y: 0.45, w: 0.20, h: 0.20)
             state.framingGuide = true
@@ -370,6 +370,7 @@ final class RemoteModel {
             state.blur = 0.5; state.blurAvailable = true
             state.binned = 3
             if let first = photos.first { ghost = first.url }
+            if args.contains("-demoVideo") { state.mode = .video; state.frameRate = 120 }
         }
         if args.contains("-demoLooking") {
             link = .looking

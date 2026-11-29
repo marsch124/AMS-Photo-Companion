@@ -304,7 +304,7 @@ final class CameraEngine: NSObject, @unchecked Sendable {
         case let .photoKind(k):
             guard !seriesRunning else { break }
             state.kind = k
-            if k.isSeries { state.burst = false; state.livePhoto = false }
+            if k.isSeries { state.burst = false; state.livePhoto = false; if state.blur != nil { run06(.blur(nil)) } }
         case let .lightCue(on): state.lightCue = on && (state.torchAvailable ?? false)
         case let .cheese(on): setCheese(on)
         case let .raiseHand(on):

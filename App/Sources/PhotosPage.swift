@@ -23,7 +23,7 @@ struct PhotosPage: View {
     @Bindable var model: RemoteModel
     @Environment(\.dismiss) private var dismiss
     @State private var open: RemoteModel.Received?
-    @State private var sorting = false
+    @State private var sorting = ProcessInfo.processInfo.arguments.contains("-demoSort")  // guide picture
 
     var body: some View {
         NavigationStack {
