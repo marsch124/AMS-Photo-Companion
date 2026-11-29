@@ -99,6 +99,7 @@ struct LivePicture: View {
                 }
                 .onEnded { _ in zoomStart = nil })
             .overlay { middle }
+            .overlay { ShownPhotoView(model: model) }
             .overlay(alignment: .bottom) {
                 if let n = model.note { Pill(text: n).padding(.bottom, 12).transition(.opacity) }
             }
@@ -161,11 +162,11 @@ struct HelperLayer: View {
                 if h.zebra, let img = MaskImage.make(o.zebra, width: o.width, height: o.height, stripes: true, colour: Theme.bright) {
                     Image(decorative: img, scale: 1).resizable().interpolation(.none)
                 }
-                if h.peaking, let img = MaskImage.make(o.peaking, width: o.width, height: o.height, stripes: false, colour: Theme.sharp) {
+                if h.peaking, let img = MaskImage.make(o.peaking, width: o.width, height: o.height, stripes: false, colour: h.peakColour.colour) {
                     Image(decorative: img, scale: 1).resizable().interpolation(.none)
                 }
             }
-            if h.grid { GridLines() }
+            if h.grid { GridLines(kind: h.gridKind) }
             if h.level, let t = model.state.tilt { LevelLine(tilt: t) }
             if h.histogram, let bars = model.overlay?.histogram, !bars.isEmpty {
                 HistogramView(bars: bars)
@@ -177,17 +178,38 @@ struct HelperLayer: View {
 }
 
 struct GridLines: View {
+    var kind: GridKind = .thirds
     var body: some View {
         Canvas { ctx, size in
             var p = Path()
-            for i in 1...2 {
-                let x = size.width * CGFloat(i) / 3, y = size.height * CGFloat(i) / 3
-                p.move(to: CGPoint(x: x, y: 0)); p.addLine(to: CGPoint(x: x, y: size.height))
-                p.move(to: CGPoint(x: 0, y: y)); p.addLine(to: CGPoint(x: size.width, y: y))
+            if kind == .cross {
+                // One centre cross: short arms (about 6 % long each) and a small circle.
+                let cx = size.width / 2, cy = size.height / 2
+                let arm = min(size.width, size.height) * 0.06
+                p.move(to: CGPoint(x: cx - arm, y: cy)); p.addLine(to: CGPoint(x: cx + arm, y: cy))
+                p.move(to: CGPoint(x: cx, y: cy - arm)); p.addLine(to: CGPoint(x: cx, y: cy + arm))
+                p.addEllipse(in: CGRect(x: cx - arm / 3, y: cy - arm / 3, width: arm * 2 / 3, height: arm * 2 / 3))
+            } else {
+                for f in GridKind.lines(kind) {
+                    let x = size.width * CGFloat(f), y = size.height * CGFloat(f)
+                    p.move(to: CGPoint(x: x, y: 0)); p.addLine(to: CGPoint(x: x, y: size.height))
+                    p.move(to: CGPoint(x: 0, y: y)); p.addLine(to: CGPoint(x: size.width, y: y))
+                }
             }
             ctx.stroke(p, with: .color(.white.opacity(0.45)), lineWidth: 0.7)
         }
         .accessibilityIdentifier("gridLines")
+    }
+}
+
+extension MarkColour {
+    var colour: Color {
+        switch self {
+        case .blue: Theme.sharp
+        case .white: .white
+        case .red: .red
+        case .yellow: .yellow
+        }
     }
 }
 
@@ -362,6 +384,7 @@ struct SideColumn: View {
                 .accessibilityIdentifier("intervalButton")
             }
             HelpersMenu(model: model)
+            SetupsMenu(model: model)
             Spacer(minLength: 4)
             ShutterButton(state: s) { model.send(.shutter) } hold: { model.send(.timedShutter(ShootRules.holdTimer)) }
             ModeSwitch(mode: s.mode, locked: s.recording || s.timelapse.running) { model.send(.mode($0)) }
@@ -446,9 +469,19 @@ struct HelpersMenu: View {
     @Bindable var model: RemoteModel
     var body: some View {
         Menu {
-            Toggle("Grid", isOn: $model.helpers.grid)
+            Picker("Grid", selection: Binding(get: { model.helpers.grid ? model.helpers.gridKind : nil }, set: { k in
+                if let k { model.helpers.gridKind = k; model.helpers.grid = true } else { model.helpers.grid = false }
+            })) {
+                ForEach(GridKind.allCases, id: \.self) { Text($0.title).tag(Optional($0)) }
+                Text("Off").tag(Optional<GridKind>.none)
+            }
+            .pickerStyle(.menu)
             Toggle("Level", isOn: $model.helpers.level)
             Toggle("Sharpness marks", isOn: $model.helpers.peaking)
+            Picker("Mark colour", selection: $model.helpers.peakColour) {
+                ForEach(MarkColour.allCases, id: \.self) { Text($0.title).tag($0) }
+            }
+            .pickerStyle(.menu)
             Toggle("Too-bright stripes", isOn: $model.helpers.zebra)
             Toggle("Brightness graph", isOn: $model.helpers.histogram)
         } label: {

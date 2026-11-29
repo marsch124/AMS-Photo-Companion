@@ -30,8 +30,14 @@ struct SettingsView: View {
                         Toggle("Shutter sound", isOn: Binding(get: { remote.shutterSound }, set: { remote.shutterSound = $0 }))
                             .tint(Theme.main)
                             .accessibilityIdentifier("shutterSound")
+                        Toggle("Show each photo for 2 s", isOn: Binding(get: { remote.showEachPhoto }, set: { remote.showEachPhoto = $0 }))
+                            .tint(Theme.main)
+                            .accessibilityIdentifier("showEachPhoto")
+                        Toggle("Warning sounds", isOn: Binding(get: { remote.warningSounds }, set: { remote.warningSounds = $0 }))
+                            .tint(Theme.main)
+                            .accessibilityIdentifier("warningSounds")
                     } footer: {
-                        Text("Every photo is always saved in the iPhone's Photos. With this on, it is saved here as well. Each photo the iPhone takes blinks the picture white here; with Shutter sound on it also clicks.")
+                        Text("Every photo is always saved in the iPhone's Photos. With this on, it is saved here as well. Each photo the iPhone takes blinks the picture white here; with Shutter sound on it also clicks. With Show each photo on, the photo shows big over the live picture for 2 seconds (tap it to hide it; not during a time-lapse). Warning sounds play once when the iPhone's battery drops to 15 % or it gets hot.")
                     }
                     if remote.connected {
                         Section {
