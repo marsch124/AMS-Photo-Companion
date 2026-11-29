@@ -1,0 +1,8 @@
+0.1 — the first version. Install on the iPhone AND the iPad (or Mac).
+1. Open AMS Photo on the iPhone (it becomes the camera) and on the iPad (Wi-Fi and Bluetooth on; no network needed). Allow camera, Photos and local network when asked.
+2. On the iPad tap Connect beside the iPhone. The live picture should appear within a few seconds.
+3. Try: tap to focus, hold to lock, the lens buttons and zoom slider, brighter/darker, flash, the 3 s timer, burst, Live Photo.
+4. Take a photo: it should be in the iPhone's Photos and appear on the iPad (Photos button) a moment later.
+5. Helpers: grid, level, sharpness marks, too-bright stripes, brightness graph. Pro: ISO, shutter speed, white balance, focus, RAW.
+6. Video and time-lapse: start and stop with the shutter.
+Please tell me: how late the live picture is, whether it ever drops, and anything that feels wrong.
