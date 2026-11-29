@@ -23,6 +23,7 @@ struct PhotosPage: View {
     @Bindable var model: RemoteModel
     @Environment(\.dismiss) private var dismiss
     @State private var open: RemoteModel.Received?
+    @State private var sorting = false
 
     var body: some View {
         NavigationStack {
@@ -43,6 +44,9 @@ struct PhotosPage: View {
                                         }
                                 }
                                 .buttonStyle(.plain)
+                                .contextMenu {
+                                    Button { model.useAsGhost(p) } label: { Label("Use as ghost", systemImage: "photo.on.rectangle") }
+                                }
                             }
                         }
                     }
@@ -52,10 +56,16 @@ struct PhotosPage: View {
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() }.accessibilityIdentifier("photosDone") }
                 ToolbarItem(placement: .automatic) {
+                    Button { sorting = true } label: { Label("Sort", systemImage: "rectangle.stack").labelStyle(.titleAndIcon) }
+                        .disabled(model.photos.isEmpty)
+                        .accessibilityIdentifier("sortButton")
+                }
+                ToolbarItem(placement: .automatic) {
                     Toggle("Save every photo here too", isOn: $model.saveEverything).toggleStyle(.switch).tint(Theme.main)
                 }
             }
             .sheet(item: $open) { p in PhotoBig(model: model, photo: p) }
+            .sheet(isPresented: $sorting) { SortPage(model: model) }
         }
         #if os(macOS)
         .frame(minWidth: 640, minHeight: 480)
@@ -80,6 +90,10 @@ struct PhotoBig: View {
                 #endif
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) { Button("Done") { dismiss() } }
+                    ToolbarItem(placement: .automatic) {
+                        Button { model.useAsGhost(photo); dismiss() } label: { Label("Use as ghost", systemImage: "photo.on.rectangle").labelStyle(.titleAndIcon) }
+                            .accessibilityIdentifier("useAsGhost")
+                    }
                     ToolbarItem(placement: .primaryAction) {
                         ShareLink(item: photo.url) { Label("Share", systemImage: "square.and.arrow.up").labelStyle(.titleAndIcon) }
                     }
