@@ -74,6 +74,11 @@ struct LivePicture: View {
                     .offset(x: rect.minX, y: rect.minY)
                     .allowsHitTesting(false)
 
+                ShutterBlink(count: model.blinks)
+                    .frame(width: rect.width, height: rect.height)
+                    .offset(x: rect.minX, y: rect.minY)
+                    .allowsHitTesting(false)
+
                 if let p = focusAt {
                     RoundedRectangle(cornerRadius: 3).stroke(Theme.lens, lineWidth: 1.5)
                         .frame(width: 70, height: 70)
@@ -583,5 +588,20 @@ struct LookingView: View {
                 }
             }
         }
+    }
+}
+
+/// A short white blink over the live picture each time the iPhone takes a photo (0.4).
+struct ShutterBlink: View {
+    let count: Int
+    @State private var on = false
+
+    var body: some View {
+        Color.white.opacity(on ? 0.85 : 0)
+            .onChange(of: count) {
+                on = true
+                withAnimation(.easeOut(duration: 0.2)) { on = false }
+            }
+            .accessibilityHidden(true)
     }
 }

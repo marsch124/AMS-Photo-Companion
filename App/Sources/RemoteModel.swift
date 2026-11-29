@@ -3,6 +3,11 @@ import Observation
 import Photos
 import PhotoCore
 import SwiftUI
+#if os(macOS)
+import AppKit
+#else
+import AudioToolbox
+#endif
 
 /// The iPad/Mac side: what the remote screen shows and what it sends.
 @Observable
@@ -31,6 +36,13 @@ final class RemoteModel {
     var saveEverything = UserDefaults.standard.bool(forKey: "saveEverything") {
         didSet { UserDefaults.standard.set(saveEverything, forKey: "saveEverything") }
     }
+    /// Click when the iPhone takes a photo (0.4); the blink always shows.
+    var shutterSound = UserDefaults.standard.object(forKey: "shutterSound") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(shutterSound, forKey: "shutterSound") }
+    }
+    /// Goes up once per photo taken; the live picture blinks white on each change.
+    var blinks = 0
+    @ObservationIgnored private var hadState = false
     /// Demo picture for screen tests and the guide pictures (no iPhone needed).
     let demo: Bool
 
@@ -111,6 +123,7 @@ final class RemoteModel {
             client.send(.keyFrame)
         } else {
             link = .looking
+            hadState = false
             display.clear()
             overlay = nil
             // Try again by itself after a short drop.
@@ -131,7 +144,11 @@ final class RemoteModel {
         switch kind {
         case .message:
             switch Wire.decodeMessage(data) {
-            case let .state(s)?: state = s
+            case let .state(s)?:
+                let shots = ShootRules.newShots(old: hadState ? state : nil, new: s)
+                hadState = true
+                state = s
+                if shots > 0 { shutterClick(shots) }
             case let .note(t)?: show(t)
             default: break
             }
@@ -144,6 +161,17 @@ final class RemoteModel {
             try? file.data.write(to: url)
             photos.insert(Received(name: file.name, url: url), at: 0)
             if saveEverything { save(photos[0]) }
+        }
+    }
+
+    /// Sound + white blink, once per photo (a burst spreads them out a little).
+    func shutterClick(_ count: Int = 1) {
+        for i in 0..<count {
+            DispatchQueue.main.asyncAfter(deadline: .now() + Double(i) * 0.12) { [weak self] in
+                guard let self else { return }
+                self.blinks += 1
+                if self.shutterSound { ShutterSound.play() }
+            }
         }
     }
 
@@ -231,7 +259,7 @@ final class RemoteModel {
         case .shutter:
             if state.mode == .video { state.recording.toggle(); state.recordingSeconds = state.recording ? 42 : 0 }
             else if state.mode == .timelapse { state.timelapse.running.toggle(); state.timelapse.taken = 12; state.timelapse.nextIn = 3 }
-            else { state.photosTaken += 1; show("Photo taken") }
+            else { state.photosTaken += 1; shutterClick(); show("Photo taken") }
         case let .timedShutter(s): show("Photo in \(s) s")
         case let .setZoom(z): state.zoom = LensRules.clamp(z, min: state.minZoom, max: state.maxZoom)
         case let .mode(m): state.mode = m
@@ -268,4 +296,16 @@ struct Helpers: Codable, Equatable {
     }
 
     func save() { UserDefaults.standard.set(try? JSONEncoder().encode(self), forKey: "helpers") }
+}
+
+/// The shutter click on the iPad (the system camera sound) and the Mac (the screenshot sound).
+enum ShutterSound {
+    #if os(macOS)
+    private static let sound: NSSound? =
+        NSSound(contentsOfFile: "/System/Library/Components/CoreAudio.component/Contents/SharedSupport/SystemSounds/system/Grab.aif", byReference: true)
+        ?? NSSound(named: "Tink")
+    static func play() { sound?.stop(); sound?.play() }
+    #else
+    static func play() { AudioServicesPlaySystemSound(1108) }
+    #endif
 }

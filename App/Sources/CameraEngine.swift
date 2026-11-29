@@ -457,7 +457,13 @@ final class CameraEngine: NSObject, @unchecked Sendable {
                 settings.livePhotoMovieFileURL = FileManager.default.temporaryDirectory.appendingPathComponent("live-\(UUID().uuidString).mov")
             }
             if let c = out.connection(with: .video), c.isVideoRotationAngleSupported(angle) { c.videoRotationAngle = angle }
-            let p = PhotoProcessor(shape: shape) { [weak self] processor in self?.finished(processor) }
+            let p = PhotoProcessor(shape: shape, clicked: { [weak self] in
+                DispatchQueue.main.async {
+                    guard let self else { return }
+                    self.state.clicks = (self.state.clicks ?? 0) + 1
+                    self.publish()
+                }
+            }) { [weak self] processor in self?.finished(processor) }
             self.processors[settings.uniqueID] = p
             out.capturePhoto(with: settings, delegate: p)
         }
@@ -595,11 +601,13 @@ final class PhotoProcessor: NSObject, AVCapturePhotoCaptureDelegate, @unchecked 
     private var raw: Data?
     private var liveURL: URL?
     private let done: (PhotoProcessor) -> Void
+    private let clicked: () -> Void
     private let shape: AspectRatio
     let fileName: String
 
-    init(shape: AspectRatio, done: @escaping (PhotoProcessor) -> Void) {
+    init(shape: AspectRatio, clicked: @escaping () -> Void, done: @escaping (PhotoProcessor) -> Void) {
         self.done = done
+        self.clicked = clicked
         self.shape = shape
         let f = DateFormatter(); f.dateFormat = "yyyyMMdd-HHmmss-SSS"
         fileName = "AMS-\(f.string(from: Date())).heic"
@@ -607,6 +615,11 @@ final class PhotoProcessor: NSObject, AVCapturePhotoCaptureDelegate, @unchecked 
 
     func photoOutput(_ output: AVCapturePhotoOutput, willBeginCaptureFor resolved: AVCaptureResolvedPhotoSettings) {
         id = resolved.uniqueID
+    }
+
+    /// The moment the picture is taken: the remote clicks and blinks (0.4).
+    func photoOutput(_ output: AVCapturePhotoOutput, willCapturePhotoFor resolved: AVCaptureResolvedPhotoSettings) {
+        clicked()
     }
 
     func photoOutput(_ output: AVCapturePhotoOutput, didFinishProcessingPhoto photo: AVCapturePhoto, error: Error?) {

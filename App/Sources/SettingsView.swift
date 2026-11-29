@@ -27,8 +27,11 @@ struct SettingsView: View {
                     Section {
                         Toggle("Save every photo here too", isOn: Binding(get: { remote.saveEverything }, set: { remote.saveEverything = $0 }))
                             .tint(Theme.main)
+                        Toggle("Shutter sound", isOn: Binding(get: { remote.shutterSound }, set: { remote.shutterSound = $0 }))
+                            .tint(Theme.main)
+                            .accessibilityIdentifier("shutterSound")
                     } footer: {
-                        Text("Every photo is always saved in the iPhone's Photos. With this on, it is saved here as well.")
+                        Text("Every photo is always saved in the iPhone's Photos. With this on, it is saved here as well. Each photo the iPhone takes blinks the picture white here; with Shutter sound on it also clicks.")
                     }
                     if remote.connected {
                         Section {

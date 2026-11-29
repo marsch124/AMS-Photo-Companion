@@ -52,3 +52,16 @@ final class ShapeAndLinkTests: XCTestCase {
         if case let .command(.exposureBias(b))? = a("amsphoto://brighter") { XCTAssertEqual(b, 1.0 / 3, accuracy: 0.001) } else { XCTFail() }
     }
 }
+
+final class ShutterClickTests: XCTestCase {
+    func testClicksOncePerPhotoNeverOnFirstState() {
+        var a = CameraState(); a.clicks = 4; a.photosTaken = 4
+        var b = a; b.clicks = 7
+        XCTAssertEqual(ShootRules.newShots(old: nil, new: a), 0)      // just connected
+        XCTAssertEqual(ShootRules.newShots(old: a, new: b), 3)
+        XCTAssertEqual(ShootRules.newShots(old: b, new: a), 0)        // never negative
+        var old = CameraState(); old.photosTaken = 2                  // iPhone before 0.4
+        var new = old; new.photosTaken = 3
+        XCTAssertEqual(ShootRules.newShots(old: old, new: new), 1)
+    }
+}

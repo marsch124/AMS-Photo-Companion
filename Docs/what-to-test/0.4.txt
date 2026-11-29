@@ -1,0 +1,10 @@
+0.4 — update BOTH the iPhone and the iPad (or Mac). With an older iPhone the click still works, but a moment later (when the photo arrives).
+1. Connect the iPad (or Mac) to the iPhone. Press the shutter on the iPad: you hear a short camera click and the live picture blinks white for a moment (about a fifth of a second).
+2. Switch Burst on and press the shutter: one click and one blink per photo (10 in all).
+3. Time-lapse: one click and one blink for each photo it takes.
+4. Video: starting and stopping gives no click and no blink.
+5. Press the shutter on the iPhone itself while steered: the iPad still clicks and blinks; the iPhone makes its own sound as before.
+6. Settings on the iPad (or Mac) > "Shutter sound": switch it off, take a photo: the blink stays, no sound. Switch it on again: sound is back. Quit and reopen: the choice is kept.
+7. Check the Mac too (the sound is the system screenshot click).
+8. Open How it works > Taking pictures (2 new lines), Signs in this app ("White blink") and What's new (0.4): the words are right, and the guide pictures show no white blink.
+9. Version shows 0.4 (4).

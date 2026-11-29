@@ -87,6 +87,17 @@ public enum ShootRules {
     public static let timelapseIntervals: [Double] = [2, 5, 10, 30, 60, 300]
     public static let burstCount = 10
 
+    /// How many shutter clicks (sound + blink) the remote owes between two states from the iPhone.
+    /// The first state after connecting never clicks. An iPhone without `clicks` (before 0.4) falls back to photos taken.
+    public static func newShots(old: CameraState?, new: CameraState) -> Int {
+        guard let old else { return 0 }
+        if let n = new.clicks {
+            guard let o = old.clicks else { return 0 }
+            return max(0, min(n - o, burstCount))
+        }
+        return max(0, min(new.photosTaken - old.photosTaken, burstCount))
+    }
+
     public static func intervalText(_ s: Double) -> String {
         s < 60 ? "every \(Int(s)) s" : "every \(Int(s / 60)) min"
     }

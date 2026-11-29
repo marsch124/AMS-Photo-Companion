@@ -90,6 +90,14 @@ Slides in from the right; "Done" closes it; every change applies at once. Each v
 - Accessibility: the shutter is one button ("Take photo" / "Start" / "Stop") with the action "3-second timer" for the hold.
 - Both devices must run 0.3: `timedShutter` is a new message (see section 7).
 
+### 3.6d Shutter click and blink (0.4)
+- iPad/Mac remote only. Each time the iPhone actually takes a photo, the remote plays a short shutter sound and the live picture blinks white. A burst gives one click and blink per photo; a time-lapse one per photo. Video start/stop: none. The iPhone's own shutter sound is unchanged.
+- Trigger: the iPhone's "will capture" moment. The camera state has a new optional counter `clicks`, raised at that moment. Older iPhones do not send it; the remote then falls back to the photos-taken count (the click comes when the photo arrives).
+- Sound: iOS = system sound 1108. Mac = the system "Grab" screenshot shutter sound, falling back to "Tink" if it is missing.
+- Setting: "Shutter sound" in Settings (iPad/Mac), key `shutterSound`, on at first, kept on that device only. Off = blink only.
+- Blink: a white layer, 0.85 opacity, fading out over 0.2 s, over the live picture. Not shown in the demo mode used for the guide pictures.
+- Both devices should run 0.4 for the exact moment; `clicks` is optional so older iPhones still connect.
+
 ### 3.7 Photos
 - Every photo is saved in the iPhone's Photos; a full copy is sent to the iPad/Mac right away (thumbnail in the column). A short note "Saved in the iPhone's Photos" shows for a few seconds.
 - Photos page: this session's photos only; tap one to open it big; full-colour Kodak yellow "Save to Photos" (red words) and Share.
@@ -102,12 +110,13 @@ Slides in from the right; "Done" closes it; every change applies at once. Each v
 
 ## 5. Settings
 Gear with the word "Settings". Contains:
-- Version line "Version 0.3 (3)".
+- Version line "Version 0.4 (4)".
 - How it works (parts: Connect, The live picture, Taking pictures, Stream Deck, Helpers, Pro, Your photos, On the iPhone, Good to know; each one picture, day and night, and a few one-sentence lines).
 - What's new (every version, newest first).
 - Signs in this app.
 - "Save every photo here too" — iPad/Mac; off at first; also saves each incoming copy to Photos on that device.
 - "Dim the iPhone while steered" — iPhone; on at first.
+- "Shutter sound" — iPad/Mac; on at first (key `shutterSound`, this device only); off = blink only, no sound (0.4).
 Edit pages have Cancel and Save/Done; on the Mac Escape is Cancel.
 
 ## 6. Colours (each means ONE thing)
@@ -123,7 +132,7 @@ Edit pages have Cancel and Save/Done; on the Mac Escape is Cancel.
 Main buttons are always full colour, never grey. Works by day and by night.
 
 ## 7. Camera state shown by the remote (defaults)
-Lenses 1 and 2; zoom 1 (min 1, max 10); mode Photo; flash Off; timer 0; burst off; Live Photo off; RAW off; brighter/darker 0 (range −3…3); not locked; all Pro values Auto (ISO 100, shutter 1/125, 5500 K, focus 0.5 when taken by hand); time-lapse interval 5 s; battery unknown until sent; heat Cool; picture aspect 3:4; picture shape 4:3.
+Lenses 1 and 2; zoom 1 (min 1, max 10); mode Photo; flash Off; timer 0; burst off; Live Photo off; RAW off; brighter/darker 0 (range −3…3); not locked; all Pro values Auto (ISO 100, shutter 1/125, 5500 K, focus 0.5 when taken by hand); time-lapse interval 5 s; battery unknown until sent; clicks (optional, shutter counter) none; heat Cool; picture aspect 3:4; picture shape 4:3.
 Commands from the remote: shutter, cancel countdown, set zoom, focus point, lock, brighter/darker, mode, flash, timer, burst, Live Photo, RAW, ISO, shutter speed, white balance, manual focus, all automatic, time-lapse interval, helpers, picture shape, timed shutter (seconds; 0.3), request key frame. iPhone and iPad/Mac must run the same version.
 
 ## 8. Stored where
@@ -152,7 +161,7 @@ Commands from the remote: shutter, cancel countdown, set zoom, focus point, lock
 - Apple's run after each push is the safety net.
 
 ## 12. Version
-0.3 (build 3), 29 Nov 2026. What's new and How it works are in Settings and come from `Guide.swift`.
+0.4 (build 4), 29 Nov 2026. What's new and How it works are in Settings and come from `Guide.swift`.
 
 ## 13. Stream Deck and amsphoto:// links (0.2)
 - Deck Mate page "Photo" (15 keys) comes up by itself when AMS Camera Companion is in front on the Mac. Keys: Shutter, Photo, Video, Time-lapse, Timer (Off → 3 s → 10 s), .5×, 1×, 2×, Zoom in, Zoom out, Brighter, Darker, Lock, Shape (4:3 → 16:9 → 1:1), Photos.
@@ -174,6 +183,13 @@ Commands from the remote: shutter, cancel countdown, set zoom, focus point, lock
 - The Shutter key: holding it = 3-second timer (`amsphoto://shutter/3`); a small white dot on the key means "hold does something else" (Deck Mate's own sign).
 - The .5×, 1× and 2× keys show a lens drawing: an outer ring with an inner ring, smaller for .5×, bigger for 2×. The Shape key shows a frame drawing (16:9 and 1:1 frames over each other). Before 0.3 these 4 keys showed words only.
 - They are own PNG pictures `picture:photo-lens-05`, `picture:photo-lens-1`, `picture:photo-lens-2` and `picture:photo-shape` in Deck Mate's Pictures folder.
+
+## 0.4 (29 November 2026)
+- New: shutter click and white blink on the iPad/Mac remote for every photo the iPhone really takes (burst: each photo; time-lapse: each photo; video: none). See 3.6d.
+- New: Settings switch "Shutter sound" (iPad/Mac, on at first, key `shutterSound`, this device only); off = blink only.
+- New: camera state field `clicks` (optional); older iPhones fall back to the photos-taken count.
+- Updated: How it works (Your photos), Signs (new "White blink"), this specification.
+- Version 0.4 (build 4).
 
 ## 0.3 (29 November 2026)
 - Changed: name AMS Photo Companion → AMS Camera Companion; under the icon "AMS Photo" → "AMS Camera". Reason: the app works the iPhone's camera from the iPad or Mac; photos just go into Photos. Bundle id, settings, link unchanged. The Deck Mate key and page are still "Photo".

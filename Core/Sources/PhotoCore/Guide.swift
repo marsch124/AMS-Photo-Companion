@@ -2,8 +2,8 @@ import Foundation
 
 /// The single source for the version the app shows, "What's new", "How it works" and "Signs in this app".
 public enum Guide {
-    public static let appVersion = "0.3"
-    public static let build = "3"
+    public static let appVersion = "0.4"
+    public static let build = "4"
 
     public struct Release: Identifiable, Sendable {
         public let version: String
@@ -33,6 +33,16 @@ public enum Guide {
     }
 
     public static let releases: [Release] = [
+        Release(version: "0.4 (build 4)", date: "29 Nov 2026", lines: [
+            "New: on the iPad or Mac, each time the iPhone really takes a photo, the remote plays a short camera shutter sound. Before: no sound on the remote.",
+            "New: at the same moment the live picture blinks white for about a fifth of a second, so you see the shot was taken.",
+            "New: a burst gives one click and one blink per photo (10 for a burst of 10). A time-lapse gives one per photo.",
+            "New: starting or stopping a video does not click or blink.",
+            "New: Settings on the iPad or Mac has a switch \"Shutter sound\", on at first. Off: the blink stays, the sound is gone. It is kept on that device only.",
+            "Same as before: the iPhone makes its own shutter sound itself; nothing changes there.",
+            "Good to know: it works best when the iPhone also runs 0.4. With an older iPhone the click and blink come a moment later, when the photo arrives.",
+            "Updated: How it works (part \"Your photos\"), Signs in this app (new sign \"White blink\") and the specification.",
+        ]),
         Release(version: "0.3 (build 3)", date: "29 Nov 2026", lines: [
             "Changed: the app is now called AMS Camera Companion. Before: AMS Photo Companion. The name under the icon is now \"AMS Camera\" (before: \"AMS Photo\").",
             "Changed: the reason is that the app works the iPhone's camera from the iPad or Mac; the photos just go into Photos. Nothing else changes: the same settings, the same link between your devices.",
@@ -141,6 +151,7 @@ public enum Guide {
         ]),
         Part(title: "Your photos", picture: "photos", lines: [
             "Every photo is saved in the iPhone's Photos.",
+            "Each shot clicks and blinks the picture white here; Settings › Shutter sound turns the click off.",
             "A full copy appears on the iPad or Mac right away.",
             "The Photos page shows this session; tap one to see it big.",
             "Save to Photos or Share from there.",
@@ -186,6 +197,7 @@ public enum Guide {
         Sign(symbol: nil, colour: "level", name: "Green", meaning: "The iPhone is straight."),
         Sign(symbol: nil, colour: "proPurple", name: "Purple", meaning: "Pro: set by hand."),
         Sign(symbol: nil, colour: "main", name: "Yellow", meaning: "Main buttons (Kodak yellow with red words), like Connect and Save to Photos."),
+        Sign(symbol: "camera.shutter.button", colour: nil, name: "White blink", meaning: "The live picture flashes white: a photo was just taken."),
         Sign(symbol: "rectangle.dashed", colour: nil, name: "Darkened bands", meaning: "Cut off by the chosen shape."),
     ]
 }

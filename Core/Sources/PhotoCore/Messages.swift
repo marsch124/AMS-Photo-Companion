@@ -239,6 +239,9 @@ public struct CameraState: Codable, Equatable, Sendable {
     /// Degrees the iPhone leans away from straight; nil when unknown.
     public var tilt: Double? = nil
     public var photosTaken = 0
+    /// Counts the moments the iPhone took a picture (0.4) — the remote clicks and blinks on each.
+    /// Optional so an older iPhone (no field) still talks to a newer remote.
+    public var clicks: Int? = nil
     /// Width ÷ height of the live picture.
     public var aspect: Double = 3.0 / 4.0
     /// The picture shape photos are cut to (0.2).
