@@ -291,6 +291,9 @@ final class CameraEngine: NSObject, @unchecked Sendable {
             state.raiseHand = on
             frameQueue.async { self.watchHands = on }
         case let .whiteAt(x, y): whiteFrom(x: x, y: y)
+        case .holdStill, .alignShots, .motionWatch, .track, .stopTracking, .framingGuide,
+             .frameRate, .stabilize, .blur, .binPhotos, .deleteBinned, .keepBinned:
+            run06(command)
         }
         publish()
     }

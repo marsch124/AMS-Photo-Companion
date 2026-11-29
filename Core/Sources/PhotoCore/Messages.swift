@@ -172,6 +172,60 @@ public enum Command: Codable, Equatable, Sendable {
     case raiseHand(Bool)
     /// 0.5: set the white balance from the thing at this point of the upright picture (0…1 from top left).
     case whiteAt(x: Double, y: Double)
+    /// 0.6: HDR, stack and night wait (up to 3 s) until the iPhone is held still.
+    case holdStill(Bool)
+    /// 0.6: line the shots of a series up before merging, so it works without a stand.
+    case alignShots(Bool)
+    /// 0.6: watch this box of the upright picture; something moving in it takes the photo. nil = stop watching.
+    case motionWatch(MotionWatch?)
+    /// 0.6: focus follows the thing at this point of the upright picture.
+    case track(x: Double, y: Double)
+    case stopTracking
+    /// 0.6: the iPhone says out loud how the people in front of it should move to be in the picture.
+    case framingGuide(Bool)
+    /// 0.6: video frames per second: 24, 30, 60; 120 and 240 = slow motion.
+    case frameRate(Int)
+    /// 0.6: steadier video (the iPhone's own stabilisation).
+    case stabilize(Bool)
+    /// 0.6: background blur for photos; nil = off, 0…1 = strength.
+    case blur(Double?)
+    /// 0.6: these photos (by file name) were binned on the iPad or Mac; the iPhone offers to delete them.
+    case binPhotos([String])
+    /// 0.6: delete the binned photos on the iPhone now (the iPhone itself asks once more).
+    case deleteBinned
+    /// 0.6: forget the binned list, keep the photos.
+    case keepBinned
+}
+
+/// A box of the upright picture (0…1 from top left).
+public struct Box: Codable, Equatable, Sendable {
+    public var x: Double, y: Double, w: Double, h: Double
+    public init(x: Double, y: Double, w: Double, h: Double) { self.x = x; self.y = y; self.w = w; self.h = h }
+    public var centerX: Double { x + w / 2 }
+    public var centerY: Double { y + h / 2 }
+    /// Kept inside the picture, at least 5 % big.
+    public var clamped: Box {
+        let w2 = min(max(w, 0.05), 1), h2 = min(max(h, 0.05), 1)
+        return Box(x: min(max(x, 0), 1 - w2), y: min(max(y, 0), 1 - h2), w: w2, h: h2)
+    }
+}
+
+/// The movement shutter (0.6): a box and how little movement sets it off.
+public struct MotionWatch: Codable, Equatable, Sendable {
+    public var box: Box
+    /// 1 = only big movement, 2 = normal, 3 = the smallest movement.
+    public var sensitivity: Int
+    public init(box: Box, sensitivity: Int = 2) { self.box = box; self.sensitivity = sensitivity }
+}
+
+/// What the framing guide says (0.6).
+public struct FramingHint: Codable, Equatable, Sendable {
+    public var people: Int
+    /// "Step left", "Closer", "All in" …
+    public var text: String
+    /// True when everyone is in and nothing needs to move.
+    public var allIn: Bool
+    public init(people: Int, text: String, allIn: Bool) { self.people = people; self.text = text; self.allIn = allIn }
 }
 
 /// How a photo is made (0.5). Everything but normal takes several shots and merges them on the iPhone.
@@ -306,6 +360,26 @@ public struct CameraState: Codable, Equatable, Sendable {
     public var raiseHand: Bool? = nil
     /// The iPads and Macs connected right now (two can steer at once).
     public var remotes: [String]? = nil
+    // 0.6 — all optional too.
+    public var holdStill: Bool? = nil
+    /// 0 = shaking, 1 = perfectly still.
+    public var steadiness: Double? = nil
+    /// True while a series waits for the iPhone to be still.
+    public var waitingForStill: Bool? = nil
+    public var alignShots: Bool? = nil
+    public var motionWatch: MotionWatch? = nil
+    /// The box focus follows, in the upright picture; nil = not following.
+    public var tracking: Box? = nil
+    public var framingGuide: Bool? = nil
+    public var framing: FramingHint? = nil
+    public var frameRate: Int? = nil
+    /// The frame rates this iPhone's lens can do.
+    public var frameRates: [Int]? = nil
+    public var stabilize: Bool? = nil
+    public var blur: Double? = nil
+    public var blurAvailable: Bool? = nil
+    /// How many photos wait on the iPhone to be deleted after binning on the iPad or Mac.
+    public var binned: Int? = nil
     /// Width ÷ height of the live picture.
     public var aspect: Double = 3.0 / 4.0
     /// The picture shape photos are cut to (0.2).
