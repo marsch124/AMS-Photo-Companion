@@ -43,6 +43,13 @@ final class CameraEngine: NSObject, @unchecked Sendable {
     @ObservationIgnored private var configured = false
     @ObservationIgnored private var lastSent: CameraState?
     @ObservationIgnored private var hot = false
+    // 0.5
+    @ObservationIgnored private let cheeseListener = CheeseListener()
+    @ObservationIgnored private let handWatcher = HandWatcher()
+    @ObservationIgnored private var watchHands = false      // frame queue only
+    @ObservationIgnored private var lastPixels: CVPixelBuffer?  // frame queue only
+    @ObservationIgnored private var seriesRunning = false
+    @ObservationIgnored private var seriesShots: [Int64: SeriesShot] = [:]  // camera queue only
 
     var captureDevice: AVCaptureDevice? { device }
 
@@ -52,6 +59,14 @@ final class CameraEngine: NSObject, @unchecked Sendable {
         UIApplication.shared.isIdleTimerDisabled = true
         UIDevice.current.isBatteryMonitoringEnabled = true
         server.onConnected = { [weak self] on in self?.linkChanged(on) }
+        server.onRemotes = { [weak self] names in
+            guard let self else { return }
+            self.remoteName = ListFormatter.localizedString(byJoining: names.isEmpty ? ["iPad"] : names)
+            self.state.remotes = names
+            self.publish()
+        }
+        cheeseListener.heard = { [weak self] in self?.handsFreeShot(seconds: 0) }
+        handWatcher.seen = { [weak self] in self?.handsFreeShot(seconds: ShootRules.holdTimer) }
         server.onFrame = { [weak self] kind, data in self?.received(kind, data) }
         server.start()
         watchDevice()
@@ -122,6 +137,12 @@ final class CameraEngine: NSObject, @unchecked Sendable {
             $0.manual.isoRange = fmt.minISO...fmt.maxISO
             $0.manual.shutterRange = fmt.minExposureDuration.seconds...min(fmt.maxExposureDuration.seconds, 1)
             $0.deviceName = "iPhone"
+            $0.kind = .normal
+            $0.lightCue = false
+            $0.torchAvailable = dev.hasTorch
+            $0.cheese = false
+            $0.cheeseAvailable = true
+            $0.raiseHand = false
         }
     }
 
@@ -244,8 +265,8 @@ final class CameraEngine: NSObject, @unchecked Sendable {
         case let .mode(m): setMode(m)
         case let .flash(f): state.flash = f; publish()
         case let .timer(t): state.timer = t; publish()
-        case let .burst(on): state.burst = on; if on { state.livePhoto = false }; publish()
-        case let .livePhoto(on): state.livePhoto = on && state.livePhotoAvailable; if on { state.burst = false }; publish()
+        case let .burst(on): state.burst = on; if on { state.livePhoto = false; state.kind = .normal }; publish()
+        case let .livePhoto(on): state.livePhoto = on && state.livePhotoAvailable; if on { state.burst = false; state.kind = .normal }; publish()
         case let .raw(on): state.raw = on && state.rawAvailable; publish()
         case let .iso(v): state.manual.isoAuto = v == nil; if let v { state.manual.iso = v }; applyExposure()
         case let .shutterSpeed(v): state.manual.shutterAuto = v == nil; if let v { state.manual.shutter = v }; applyExposure()
@@ -260,7 +281,16 @@ final class CameraEngine: NSObject, @unchecked Sendable {
         case let .overlays(set): queue.async { self.overlays = set }
         case .keyFrame: queue.async { self.encoder.requestKeyFrame() }
         case let .aspect(a): state.shape = a
-        case .photoKind, .lightCue, .cheese, .raiseHand, .whiteAt: break  // 0.5: filled in below
+        case let .photoKind(k):
+            guard !seriesRunning else { break }
+            state.kind = k
+            if k.isSeries { state.burst = false; state.livePhoto = false }
+        case let .lightCue(on): state.lightCue = on && (state.torchAvailable ?? false)
+        case let .cheese(on): setCheese(on)
+        case let .raiseHand(on):
+            state.raiseHand = on
+            frameQueue.async { self.watchHands = on }
+        case let .whiteAt(x, y): whiteFrom(x: x, y: y)
         }
         publish()
     }
@@ -369,7 +399,7 @@ final class CameraEngine: NSObject, @unchecked Sendable {
                 self.addAudio()
             } else {
                 self.session.sessionPreset = .photo
-                self.removeAudio()
+                if !self.cheeseListener.running { self.removeAudio() }
             }
             self.session.commitConfiguration()
             self.queue.async {
@@ -399,6 +429,7 @@ final class CameraEngine: NSObject, @unchecked Sendable {
     /// seconds nil = as the timer is set; a held shutter gives its own (3 s).
     func shutter(seconds: Int? = nil) {
         if state.countdown != nil { cancelCountdown(); return }
+        if seriesRunning { return }
         let wait = seconds ?? state.timer
         switch state.mode {
         case .video:
@@ -406,7 +437,10 @@ final class CameraEngine: NSObject, @unchecked Sendable {
         case .timelapse:
             if state.timelapse.running { stopTimelapse() } else { afterTimer(wait) { self.startTimelapse() } }
         case .photo:
-            afterTimer(wait) { self.state.burst ? self.takeBurst() : self.takePhoto() }
+            let kind = state.kind ?? .normal
+            afterTimer(wait) {
+                if kind.isSeries { self.takeSeries(kind) } else if self.state.burst { self.takeBurst() } else { self.takePhoto() }
+            }
         }
     }
 
@@ -415,6 +449,7 @@ final class CameraEngine: NSObject, @unchecked Sendable {
         countdownTask = Task { @MainActor in
             for left in stride(from: seconds, to: 0, by: -1) {
                 state.countdown = left; publish()
+                if state.lightCue == true { blinkLight(times: left == 1 ? 2 : 1) }
                 try? await Task.sleep(for: .seconds(1))
                 if Task.isCancelled { return }
             }
@@ -479,6 +514,172 @@ final class CameraEngine: NSObject, @unchecked Sendable {
             if self.state.timelapse.running { self.state.timelapse.taken += 1 }
             self.publish()
             self.server.line?.send(.photo, PhotoFile(name: p.fileName, data: photo).encoded())
+        }
+    }
+
+    // MARK: 0.5 — series, light cue, hands-free, white from a tap
+
+    /// HDR, focus stack or night: several shots, merged on the iPhone, saved as one photo.
+    private func takeSeries(_ kind: PhotoKind) {
+        guard !seriesRunning, configured, let d = device else { return }
+        seriesRunning = true
+        let total = SeriesRules.count(kind)
+        state.series = SeriesProgress(kind: kind, taken: 0, total: total)
+        publish()
+        let shape = state.shape, angle = captureAngle, manual = state.manual, bias = state.exposureBias
+        Task.detached { [weak self] in
+            guard let self else { return }
+            var shots: [CIImage] = []
+            for i in 0..<total {
+                await self.prepare(kind, step: i, device: d)
+                if let img = await self.captureForSeries(angle: angle) { shots.append(img) }
+                await MainActor.run { self.state.series?.taken = i + 1; self.publish() }
+            }
+            await self.restore(after: kind, manual: manual, bias: bias)
+            await MainActor.run { self.state.series?.merging = true; self.publish() }
+            let merged = shots.count == total ? Fuse.merge(shots, kind: kind).flatMap(Fuse.heic) : nil
+            let photo = merged.map { shape.crop($0) }
+            await MainActor.run {
+                self.seriesRunning = false
+                self.state.series = nil
+                self.publish()
+                guard let photo else { self.say("The \(kind.title) photo could not be made — keep the iPhone still and try again"); return }
+                let f = DateFormatter(); f.dateFormat = "yyyyMMdd-HHmmss"
+                let name = "AMS-\(f.string(from: Date()))-\(kind.rawValue).heic"
+                PHPhotoLibrary.shared().performChanges({
+                    PHAssetCreationRequest.forAsset().addResource(with: .photo, data: photo, options: nil)
+                }) { ok, _ in if !ok { self.say("The photo could not be saved in Photos") } }
+                self.state.photosTaken += 1
+                self.publish()
+                self.server.line?.send(.photo, PhotoFile(name: name, data: photo).encoded())
+                self.say("\(kind.title) photo saved in the iPhone's Photos")
+            }
+        }
+    }
+
+    /// Sets the camera for shot `step` of the series, and waits until it is there.
+    private func prepare(_ kind: PhotoKind, step: Int, device d: AVCaptureDevice) async {
+        await withCheckedContinuation { (go: CheckedContinuation<Void, Never>) in
+            queue.async {
+                guard (try? d.lockForConfiguration()) != nil else { go.resume(); return }
+                switch kind {
+                case .hdr:
+                    let b = min(max(SeriesRules.hdrBiases[step], d.minExposureTargetBias), d.maxExposureTargetBias)
+                    d.setExposureTargetBias(b) { _ in go.resume() }
+                case .focusStack:
+                    if step == 0, d.isExposureModeSupported(.locked) { d.exposureMode = .locked }
+                    guard d.isLockingFocusWithCustomLensPositionSupported else { go.resume(); break }
+                    if step == 0 { self.stackPlan = SeriesRules.stackPositions(center: d.lensPosition) }
+                    let p = self.stackPlan[min(step, self.stackPlan.count - 1)]
+                    d.setFocusModeLocked(lensPosition: p) { _ in go.resume() }
+                case .night:
+                    guard step == 0, d.isExposureModeSupported(.custom) else { go.resume(); break }
+                    let f = d.activeFormat
+                    let (t, iso) = SeriesRules.nightExposure(seconds: d.exposureDuration.seconds, iso: d.iso,
+                                                             longest: f.maxExposureDuration.seconds, isoRange: f.minISO...f.maxISO)
+                    d.setExposureModeCustom(duration: CMTime(seconds: t, preferredTimescale: 1_000_000), iso: iso) { _ in go.resume() }
+                case .normal: go.resume()
+                }
+                d.unlockForConfiguration()
+            }
+        }
+        // Let the picture settle after the change.
+        try? await Task.sleep(for: .milliseconds(kind == .night && step > 0 ? 20 : 150))
+    }
+
+    @ObservationIgnored private var stackPlan: [Float] = []
+
+    private func restore(after kind: PhotoKind, manual: ManualState, bias: Float) async {
+        await MainActor.run {
+            self.state.manual = manual
+            self.applyExposure(); self.applyFocus()
+            self.run(.exposureBias(bias))
+        }
+    }
+
+    private func captureForSeries(angle: CGFloat) async -> CIImage? {
+        await withCheckedContinuation { (go: CheckedContinuation<CIImage?, Never>) in
+            queue.async {
+                let out = self.photoOutput
+                let settings = out.availablePhotoCodecTypes.contains(.hevc)
+                    ? AVCapturePhotoSettings(format: [AVVideoCodecKey: AVVideoCodecType.hevc]) : AVCapturePhotoSettings()
+                settings.flashMode = .off
+                settings.photoQualityPrioritization = .speed
+                if let c = out.connection(with: .video), c.isVideoRotationAngleSupported(angle) { c.videoRotationAngle = angle }
+                let id = settings.uniqueID
+                let shot = SeriesShot(clicked: { [weak self] in
+                    DispatchQueue.main.async {
+                        guard let self else { return }
+                        self.state.clicks = (self.state.clicks ?? 0) + 1
+                        self.publish()
+                    }
+                }) { [weak self] image in
+                    self?.queue.async { self?.seriesShots[id] = nil }
+                    go.resume(returning: image)
+                }
+                self.seriesShots[id] = shot
+                out.capturePhoto(with: settings, delegate: shot)
+            }
+        }
+    }
+
+    /// The light (back torch) blinks: the "smile" cue during a countdown.
+    private func blinkLight(times: Int) {
+        guard let d = device, d.hasTorch else { return }
+        for i in 0..<times {
+            let start = Double(i) * 0.3
+            queue.asyncAfter(deadline: .now() + start) {
+                guard (try? d.lockForConfiguration()) != nil else { return }
+                try? d.setTorchModeOn(level: 0.6)
+                d.unlockForConfiguration()
+            }
+            queue.asyncAfter(deadline: .now() + start + 0.12) {
+                guard (try? d.lockForConfiguration()) != nil else { return }
+                d.torchMode = .off
+                d.unlockForConfiguration()
+            }
+        }
+    }
+
+    private func setCheese(_ on: Bool) {
+        guard on else {
+            state.cheese = false
+            cheeseListener.stop()
+            if state.mode != .video { queue.async { self.session.beginConfiguration(); self.removeAudio(); self.session.commitConfiguration() } }
+            return
+        }
+        CheeseListener.ask { [weak self] ok in
+            guard let self else { return }
+            self.state.cheeseAvailable = ok
+            self.state.cheese = ok
+            self.publish()
+            guard ok else { self.say("Say cheese needs the microphone and speech OK: iPhone Settings › AMS Camera"); return }
+            self.queue.async { self.session.beginConfiguration(); self.addAudio(); self.session.commitConfiguration() }
+            self.cheeseListener.start()
+        }
+    }
+
+    /// "Cheese" (0 s) or a raised hand (3 s): a photo, only in Photo mode and when nothing else runs.
+    private func handsFreeShot(seconds: Int) {
+        guard state.mode == .photo, state.countdown == nil, !seriesRunning else { return }
+        shutter(seconds: seconds)
+        say(seconds == 0 ? "Heard \u{201C}cheese\u{201D}" : "Hand seen: photo in \(seconds) s")
+    }
+
+    private func whiteFrom(x: Double, y: Double) {
+        frameQueue.async {
+            guard let px = self.lastPixels, let patch = WhitePatch.average(px, x: x, y: y) else { return }
+            self.configureDevice { d in
+                guard d.isLockingWhiteBalanceWithCustomDeviceGainsSupported else { return }
+                let now = d.deviceWhiteBalanceGains
+                guard let g = WhiteRules.gains(current: (now.redGain, now.greenGain, now.blueGain), patch: patch, maxGain: d.maxWhiteBalanceGain)
+                else { self.say("Too dark there — tap something white or light grey"); return }
+                let gains = AVCaptureDevice.WhiteBalanceGains(redGain: g.r, greenGain: g.g, blueGain: g.b)
+                d.setWhiteBalanceModeLocked(with: gains, completionHandler: nil)
+                let k = d.temperatureAndTintValues(for: gains).temperature
+                self.update { $0.manual.whiteBalanceAuto = false; $0.manual.kelvin = min(max(k, ProRules.kelvinRange.lowerBound), ProRules.kelvinRange.upperBound) }
+                self.say("White balance set from the tapped spot")
+            }
         }
     }
 
@@ -561,10 +762,15 @@ final class CameraEngine: NSObject, @unchecked Sendable {
 
 extension CameraEngine: AVCaptureVideoDataOutputSampleBufferDelegate, AVCaptureAudioDataOutputSampleBufferDelegate {
     func captureOutput(_ output: AVCaptureOutput, didOutput sample: CMSampleBuffer, from connection: AVCaptureConnection) {
-        if output === audioOutput { writer?.append(audio: sample); return }
+        if output === audioOutput {
+            if let writer { writer.append(audio: sample) } else { cheeseListener.append(sample) }
+            return
+        }
         writer?.append(video: sample)
         guard let pixels = CMSampleBufferGetImageBuffer(sample) else { return }
         frameCount += 1
+        lastPixels = pixels
+        if watchHands, frameCount % 6 == 3 { handWatcher.look(at: pixels) }
         guard let line = server.line else { return }
         // Hot iPhone: every other frame only.
         if hot && frameCount % 2 == 1 { return }

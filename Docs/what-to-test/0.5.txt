@@ -1,0 +1,13 @@
+0.5 — update BOTH the iPhone and the iPad/Mac. For HDR, Focus stack and Night put the iPhone on a stand (or lean it on something still).
+1. Light cue: Timer menu > switch on "Light blinks before the shot", Timer 10 s, shoot: the iPhone's light blinks each second, twice in the last second. With the front lens there is no light.
+2. Kind (Photo mode): tap Kind. HDR on a window scene: the screen says "HDR 1 of 3", 2, 3, then "HDR: merging…". One photo arrives; sky and shadows both look right.
+3. Focus stack: a close object, 5 shots then merging; the photo is sharp front to back. Night: a dark room, 8 shots; less grain than Normal. Burst, Live Photo, RAW, flash are off for these kinds. Switch to Video: Kind is gone.
+4. Show each photo: after a shot it shows big for 2 s; tap hides it. No big photo during a time-lapse. Settings > "Show each photo for 2 s" off: it no longer shows.
+5. Hands-free > Say cheese: switch on (allow microphone and speech on the iPhone), say "cheese": the photo is taken. "Cheesecake" does nothing. Say it twice at once: one photo only. Not while recording a video.
+6. Hands-free > Raise a hand: hold an open hand up to the iPhone for half a second: a 3 s countdown starts (with the light, if on). Hold it again straight after: nothing for 6 s.
+7. Helpers: Grid Thirds, Golden (lines at 38 % and 62 %), Cross, Off. Sharpness marks: try Blue, White, Red, Yellow.
+8. Setups: tap Close-up, Night, Portrait: the settings change. Set things up, "Save current as…" with a name (Cancel works too). "Edit setups…": rename, swipe to delete, drag to reorder. Check the other device (iPad/Mac) shows the same setups.
+9. Two remotes: connect the iPad and the Mac to the same iPhone. Both show the picture; steer from each. The iPhone says "Steered by iPad and Mac".
+10. Warning sounds: unplug the iPhone at about 15 %: the remote plays a sound and shows a note. Same when the iPhone gets hot. Settings > "Warning sounds" off: silent.
+11. Pro > "Pick white": tap a white or grey thing in the picture: the colours become neutral, the purple dot shows. Auto on white balance puts it back.
+12. How it works: new parts Photo kinds, Hands-free, Setups; changed Connect, Taking pictures, Helpers, Pro, Your photos, On the iPhone, Good to know. Signs in this app has the new marks. What's new has 0.5. Version shows 0.5 (5).

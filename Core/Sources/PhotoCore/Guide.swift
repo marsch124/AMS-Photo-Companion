@@ -2,8 +2,8 @@ import Foundation
 
 /// The single source for the version the app shows, "What's new", "How it works" and "Signs in this app".
 public enum Guide {
-    public static let appVersion = "0.4"
-    public static let build = "4"
+    public static let appVersion = "0.5"
+    public static let build = "5"
 
     public struct Release: Identifiable, Sendable {
         public let version: String
@@ -33,6 +33,28 @@ public enum Guide {
     }
 
     public static let releases: [Release] = [
+        Release(version: "0.5 (build 5)", date: "29 Nov 2026", lines: [
+            "New: Light cue. The Timer menu has \"Light blinks before the shot\". During a countdown the iPhone's light (the back torch) blinks once each second and twice in the last second. Only with the back lenses. Off at first.",
+            "New: Photo kinds. A new button \"Kind\" in the column (Normal, HDR, Focus stack, Night), only in Photo mode. Before: one kind of photo only.",
+            "New: HDR takes 3 shots (2 stops darker, as metered, 2 stops brighter) and merges them, so neither sky nor shadows are lost.",
+            "New: Focus stack takes 5 shots focused from near to far around where it is focused and merges them, so a close-up is sharp front to back.",
+            "New: Night takes 8 shots of up to 1/4 second each and merges them, so there is much less grain. Before: no Night mode.",
+            "New: the merging happens on the iPhone; only the merged photo is saved (in the iPhone's Photos, plus a copy on the remote). While it runs the live screen says \"HDR 2 of 3\" and then \"HDR: merging…\".",
+            "Good to know: keep the iPhone still, on a stand, for HDR, Focus stack and Night. Burst, Live Photo, RAW and flash are off for these kinds.",
+            "New: Show each photo. Every new photo shows big over the live picture for 2 seconds; tap it to hide it. Not during a time-lapse. Settings has a switch \"Show each photo for 2 s\", on at first. Before: the photo only went into the column.",
+            "New: Say \"cheese\". A new button \"Hands-free\" has two switches. \"Say cheese\": the iPhone listens (on the iPhone; nothing leaves it) and takes the photo when it hears \"cheese\" as the last word. The first time it asks for the microphone and speech on the iPhone. Photo mode only; not while a video records. After a shot, \"cheese\" is ignored for 3 seconds.",
+            "New: Raise a hand. An open hand held up in front of the iPhone for about half a second starts a 3-second timer (with the light cue, if it is on). Then hands are ignored for 6 seconds.",
+            "New: more grids in Helpers. Before: one grid (thirds) on or off. Now: Thirds, Golden (lines at 38 % and 62 %), Cross (a small cross in the centre) and Off.",
+            "New: the colour of the sharpness marks in Helpers: Blue (as before, still the first choice), White, Red or Yellow.",
+            "New: Setups. A button \"Setups\" in the column: tap one to apply it (mode, kind, flash, timer, burst, Live Photo, RAW, shape, zoom and brightness). \"Save current as…\" (Cancel and Save) keeps what you have now; \"Edit setups…\" renames, deletes (swipe) and reorders (drag).",
+            "New: three setups to start with: Close-up, Night and Portrait. They are kept in iCloud, so the iPad and the Mac share them.",
+            "New: two remotes at once. An iPad and a Mac can be connected to the same iPhone together; both see the picture and both can steer. The iPhone says \"Steered by iPad and Mac\". Before: one remote only.",
+            "New: warning sounds. The iPad or Mac plays a warning sound and shows a note when the iPhone's battery reaches 15 % (and is not charging) or the iPhone gets hot. Settings has a switch \"Warning sounds\", on at first.",
+            "New: white from a tap. The Pro panel has a button \"Pick white\"; then tap something white or grey in the picture and the white balance is set from it. White balance then shows as set by hand; Auto puts it back.",
+            "Good to know: the iPhone and the iPad or Mac should both run 0.5. An older iPhone simply lacks the new buttons.",
+            "Nothing else changed.",
+            "Updated: How it works (parts \"Connect\", \"Taking pictures\", \"Photo kinds\", \"Hands-free\", \"Setups\", \"Helpers\", \"Pro\", \"Your photos\", \"On the iPhone\" and \"Good to know\"), Signs in this app (new signs for Kind, \"HDR 2 of 3\", Hands-free, Pick white, the big photo and the warning note) and the specification.",
+        ]),
         Release(version: "0.4 (build 4)", date: "29 Nov 2026", lines: [
             "New: on the iPad or Mac, each time the iPhone really takes a photo, the remote plays a short camera shutter sound. Before: no sound on the remote.",
             "New: at the same moment the live picture blinks white for about a fifth of a second, so you see the shot was taken.",
@@ -113,6 +135,7 @@ public enum Guide {
             "Keep them close, with Wi-Fi and Bluetooth on. No Wi-Fi network is needed.",
             "Tap Connect beside your iPhone in the list.",
             "Next time it connects by itself.",
+            "An iPad and a Mac can be connected to the same iPhone together.",
         ]),
         Part(title: "The live picture", picture: "remote", lines: [
             "The iPhone's picture is on the left, a quarter of a second behind.",
@@ -123,11 +146,32 @@ public enum Guide {
         ]),
         Part(title: "Taking pictures", picture: "shooting", lines: [
             "The big shutter takes the photo, or starts and stops a video or time-lapse.",
-            "The switch under it chooses Photo, Video or Time-lapse.",
-            "Flash, Timer, Burst and Live Photo are above it.",
+            "The switch under it chooses Photo, Video or Time-lapse (one photo every 2 s up to every 5 min).",
+            "Flash, Timer, Burst and Live Photo are above it; the Timer menu can blink the iPhone's light before the shot.",
             "Hold the shutter for a 3 s timer, just for that shot; a big orange countdown shows, press again to cancel.",
-            "Time-lapse takes one photo every 2 s up to every 5 min.",
             "The shape button (4:3, 16:9, 1:1) cuts the picture; the darkened parts are cut off.",
+        ]),
+        Part(title: "Photo kinds", picture: "kinds", lines: [
+            "The Kind button (Photo mode only) chooses Normal, HDR, Focus stack or Night.",
+            "HDR merges 3 shots so neither sky nor shadows are lost.",
+            "Focus stack merges 5 shots so a close-up is sharp front to back.",
+            "Night merges 8 short shots for much less grain.",
+            "Keep the iPhone still on a stand; the screen says \"HDR 2 of 3\", then \"merging…\".",
+            "Only the merged photo is saved; Burst, Live Photo, RAW and flash are off.",
+        ]),
+        Part(title: "Hands-free", picture: nil, lines: [
+            "The Hands-free button has two switches, both off at first.",
+            "Say cheese: the iPhone listens and takes the photo at the word \"cheese\".",
+            "The first time, the iPhone asks for the microphone and speech.",
+            "Raise a hand: an open hand held up for half a second starts a 3 s timer.",
+            "Photo mode only; not while a video records.",
+        ]),
+        Part(title: "Setups", picture: "setups", lines: [
+            "Setups saves how the camera is set, for one tap later.",
+            "Tap a setup to apply it: mode, kind, flash, timer, shape, zoom and more.",
+            "Save current as… keeps what you have now.",
+            "Edit setups… renames, deletes by swipe and reorders by drag.",
+            "Close-up, Night and Portrait come first; iCloud shares them with your iPad and Mac.",
         ]),
         Part(title: "Stream Deck", picture: nil, lines: [
             "On the Mac, the Photo page comes up by itself when AMS Camera Companion is in front.",
@@ -137,8 +181,8 @@ public enum Guide {
         ]),
         Part(title: "Helpers", picture: "helpers", lines: [
             "Open the Helpers menu and switch on what you want.",
-            "Grid shows thirds; Level turns green when straight.",
-            "Blue points show what is sharp.",
+            "Grid can be Thirds, Golden (38 % and 62 %), Cross or Off; Level turns green when straight.",
+            "Points show what is sharp: blue, or white, red or yellow if you choose.",
             "Pink stripes show what is too bright.",
             "The small graph shows dark to bright.",
         ]),
@@ -146,6 +190,7 @@ public enum Guide {
             "Pro opens a panel on the right; Done closes it.",
             "Set ISO, shutter speed, white balance and focus by hand.",
             "Each one has Auto; changes apply at once.",
+            "Pick white: tap it, then tap something white or grey in the picture.",
             "RAW only appears on iPhones that can.",
             "All automatic puts everything back.",
         ]),
@@ -154,21 +199,22 @@ public enum Guide {
             "Each shot clicks and blinks the picture white here; Settings › Shutter sound turns the click off.",
             "A full copy appears on the iPad or Mac right away.",
             "The Photos page shows this session; tap one to see it big.",
-            "Save to Photos or Share from there.",
-            "A setting can save every photo on the iPad or Mac too.",
+            "Each new photo shows big for 2 s; tap to hide (Settings can turn it off).",
+            "Save to Photos or Share from there; a setting can save every photo here too.",
         ]),
         Part(title: "On the iPhone", picture: "iphone", lines: [
             "Alone, the iPhone is a normal camera with its own shutter.",
-            "When steered, the picture dims and says \"Steered by iPad\".",
+            "When steered, the picture dims and says \"Steered by iPad\" (or \"iPad and Mac\").",
             "It shows the countdown, recording time and photos taken.",
             "Disconnect gives the iPhone back to you.",
         ]),
         Part(title: "Good to know", picture: nil, lines: [
             "Keep the app open on the iPhone; Apple stops the camera otherwise.",
             "Plug the iPhone in for long sessions; it gets warm.",
-            "No Night mode and no Photographic Styles.",
+            "Night here means 8 merged shots; Apple's own Night mode and Photographic Styles stay in its Camera.",
             "RAW and 48 MP only on iPhones that have them.",
             "Videos stay in the iPhone's Photos.",
+            "At 15 % battery or when hot, the remote plays a warning sound.",
         ]),
     ]
 
@@ -197,6 +243,15 @@ public enum Guide {
         Sign(symbol: nil, colour: "level", name: "Green", meaning: "The iPhone is straight."),
         Sign(symbol: nil, colour: "proPurple", name: "Purple", meaning: "Pro: set by hand."),
         Sign(symbol: nil, colour: "main", name: "Yellow", meaning: "Main buttons (Kodak yellow with red words), like Connect and Save to Photos."),
+        Sign(symbol: "camera", colour: nil, name: "Kind", meaning: "How a photo is made: Normal, HDR, Focus stack or Night; the symbol shows the kind."),
+        Sign(symbol: "circle.lefthalf.filled", colour: nil, name: "Half-filled circle", meaning: "Kind HDR: 3 shots merged."),
+        Sign(symbol: "square.stack.3d.down.right", colour: nil, name: "Stack", meaning: "Kind Focus stack: 5 shots merged."),
+        Sign(symbol: "moon.stars", colour: nil, name: "Moon", meaning: "Kind Night: 8 shots merged."),
+        Sign(symbol: "text.line.first.and.arrowtriangle.forward", colour: nil, name: "\"HDR 2 of 3\"", meaning: "A merged photo is being taken: the shot it is on; then \"merging…\". Keep the iPhone still."),
+        Sign(symbol: "hand.raised", colour: nil, name: "Hands-free", meaning: "Say cheese and Raise a hand; a light circle behind it when either is on."),
+        Sign(symbol: "eyedropper", colour: nil, name: "Pick white", meaning: "White eyedropper: waiting for your tap on something white or grey in the picture."),
+        Sign(symbol: "photo", colour: nil, name: "Big photo", meaning: "The photo just taken, shown big for 2 seconds; tap to hide."),
+        Sign(symbol: "exclamationmark.triangle", colour: nil, name: "Warning note", meaning: "Battery at 15 % or the iPhone is hot; the remote also plays a sound."),
         Sign(symbol: "camera.shutter.button", colour: nil, name: "White blink", meaning: "The live picture flashes white: a photo was just taken."),
         Sign(symbol: "rectangle.dashed", colour: nil, name: "Darkened bands", meaning: "Cut off by the chosen shape."),
     ]

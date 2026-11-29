@@ -82,13 +82,32 @@ final class Line: @unchecked Sendable {
     }
 }
 
-/// The iPhone side: offers itself and takes one iPad or Mac at a time. Used from the main queue
+/// Everything the iPhone sends goes to every connected remote (0.5: an iPad and a Mac together).
+final class Fanout: @unchecked Sendable {
+    private let lock = NSLock()
+    private var all: [Line] = []
+    var lines: [Line] { lock.lock(); defer { lock.unlock() }; return all }
+    func set(_ l: [Line]) { lock.lock(); all = l; lock.unlock() }
+    func send(_ kind: Wire.Kind, _ payload: Data) { for l in lines { l.send(kind, payload) } }
+    func send(_ message: Message) { for l in lines { l.send(message) } }
+    /// The slowest remote decides when video frames are dropped.
+    var pending: Int { lines.map(\.pending).max() ?? 0 }
+}
+
+/// The iPhone side: offers itself and takes up to three iPads or Macs at once. Used from the main queue
 /// (the camera's frame queue only reads `line`).
 final class CameraServer: @unchecked Sendable {
+    static let most = 3
     private var listener: NWListener?
-    private(set) var line: Line?
+    private let fanout = Fanout()
+    private var names: [ObjectIdentifier: String] = [:]
+    /// Nil while no remote is connected.
+    var line: Fanout? { fanout.lines.isEmpty ? nil : fanout }
     var onFrame: ((Wire.Kind, Data) -> Void)?
+    /// true each time a remote joins; false when the last one has gone.
     var onConnected: ((Bool) -> Void)?
+    /// The names the connected remotes gave ("iPad", "Mac").
+    var onRemotes: (([String]) -> Void)?
     var name = "iPhone"
 
     func start() {
@@ -116,28 +135,53 @@ final class CameraServer: @unchecked Sendable {
 
     func stop() {
         listener?.cancel(); listener = nil
-        line?.cancel(); line = nil
+        dropAll()
     }
 
     func disconnect() {
-        line?.cancel(); line = nil
+        dropAll()
         onConnected?(false)
     }
 
+    private func dropAll() {
+        let old = fanout.lines
+        fanout.set([]); names = [:]
+        old.forEach { $0.cancel() }
+        onRemotes?([])
+    }
+
     private func accept(_ conn: NWConnection) {
-        line?.cancel()  // the newest remote wins
+        var now = fanout.lines
+        if now.count >= Self.most, let oldest = now.first {  // the oldest makes room
+            now.removeFirst(); names[ObjectIdentifier(oldest)] = nil; oldest.cancel()
+        }
         let l = Line(conn)
-        l.onFrame = { [weak self] kind, data in self?.onFrame?(kind, data) }
+        l.onFrame = { [weak self, weak l] kind, data in
+            guard let self, let l else { return }
+            if kind == .message, case let .hello(h)? = Wire.decodeMessage(data) {
+                self.names[ObjectIdentifier(l)] = h.deviceName
+                self.tellNames()
+            }
+            self.onFrame?(kind, data)
+        }
         l.onState = { [weak self, weak l] state in
-            guard let self, let l, self.line === l else { return }
+            guard let self, let l, self.fanout.lines.contains(where: { $0 === l }) else { return }
             switch state {
             case .ready: self.onConnected?(true)
-            case .failed, .cancelled: self.line = nil; self.onConnected?(false)
+            case .failed, .cancelled:
+                self.fanout.set(self.fanout.lines.filter { $0 !== l })
+                self.names[ObjectIdentifier(l)] = nil
+                self.tellNames()
+                if self.fanout.lines.isEmpty { self.onConnected?(false) }
             default: break
             }
         }
-        line = l
+        fanout.set(now + [l])
         l.start()
+    }
+
+    private func tellNames() {
+        onRemotes?(fanout.lines.compactMap { names[ObjectIdentifier($0)] })
     }
 }
 

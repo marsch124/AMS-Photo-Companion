@@ -53,6 +53,8 @@
 	<string>Your photos and videos are saved in Photos.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Your photos and videos are saved in Photos.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Say cheese: the iPhone listens for the word cheese to take the photo. Nothing is kept.</string>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
 	<key>UILaunchScreen</key>
