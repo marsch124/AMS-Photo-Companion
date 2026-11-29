@@ -91,11 +91,12 @@ struct CameraScreen: View {
         let s = engine.state
         return VStack(spacing: 14) {
             Spacer()
-            Image(systemName: engine.remoteName == "Mac" ? "macbook" : "ipad.landscape").font(.system(size: 54))
+            Image(systemName: engine.remoteName == "Mac" ? "macbook" : engine.remoteName == "iPad" ? "ipad.landscape" : "macbook.and.ipad").font(.system(size: 54))
             Text("Steered by \(engine.remoteName)").font(.title2.weight(.semibold))
                 .accessibilityIdentifier("steeredLabel")
             if s.recording { Pill(text: "Recording \(ShootRules.clock(s.recordingSeconds))", symbol: "record.circle", tint: Theme.record) }
             if s.timelapse.running { Pill(text: "Time-lapse · \(s.timelapse.taken) taken", symbol: "timelapse", tint: Theme.timer) }
+            if let series = s.series { Pill(text: series.text, symbol: series.kind.symbol).accessibilityIdentifier("seriesPill") }
             Text(s.photosTaken == 1 ? "1 photo taken" : "\(s.photosTaken) photos taken").font(.subheadline).foregroundStyle(.white.opacity(0.8))
             if let n = engine.note { Pill(text: n) }
             Spacer()

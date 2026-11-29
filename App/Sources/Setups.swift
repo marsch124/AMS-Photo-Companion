@@ -50,7 +50,7 @@ final class SetupStore {
 struct SetupsMenu: View {
     @Bindable var model: RemoteModel
     @State private var saving = false
-    @State private var editing = false
+    @State private var editing = ProcessInfo.processInfo.arguments.contains("-demoSetups")  // guide picture
 
     var body: some View {
         Menu {
@@ -135,9 +135,17 @@ struct EditSetupsSheet: View {
                         }
                     }
                     .buttonStyle(.plain)
+                    .contextMenu {
+                        Button("Delete", role: .destructive) {
+                            if let i = store.setups.firstIndex(where: { $0.id == s.id }) { store.delete(at: IndexSet(integer: i)) }
+                        }
+                    }
                 }
                 .onDelete { store.delete(at: $0) }
                 .onMove { store.move(from: $0, to: $1) }
+                Section {} footer: {
+                    Text("Tap a name to rename it. Drag the lines on the right to change the order. Delete: the red button, or right-click on the Mac.")
+                }
             }
             .navigationTitle("Setups")
             #if os(iOS)

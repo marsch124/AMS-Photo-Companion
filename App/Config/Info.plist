@@ -48,7 +48,7 @@
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Your iPhone and your iPad or Mac link directly to share the live picture and the controls.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>The microphone records the sound of your videos.</string>
+	<string>The microphone records the sound of your videos, and hears "cheese" when Say cheese is on.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Your photos and videos are saved in Photos.</string>
 	<key>NSPhotoLibraryUsageDescription</key>

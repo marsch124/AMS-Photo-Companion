@@ -36,6 +36,13 @@ struct ProPanel: View {
                             let k = Float(v); model.state.manual.kelvin = k; model.state.manual.whiteBalanceAuto = false; model.send(.whiteBalance(k))
                         }), in: Double(ProRules.kelvinRange.lowerBound)...Double(ProRules.kelvinRange.upperBound), step: 50)
                     }
+                    Button { model.pickingWhite = true; shown = false } label: {
+                        Label("Pick white: tap something white in the picture", systemImage: "eyedropper")
+                            .font(.footnote)
+                    }
+                    .buttonStyle(.bordered)
+                    .tint(Theme.pro)
+                    .accessibilityIdentifier("pickWhite")
                     row("Focus", value: ProRules.focusText(m.lensPosition), auto: m.focusAuto, autoSet: { model.send(.manualFocus($0 ? nil : m.lensPosition)) }) {
                         Slider(value: Binding(get: { Double(m.lensPosition) }, set: { v in
                             let p = Float(v); model.state.manual.lensPosition = p; model.state.manual.focusAuto = false; model.send(.manualFocus(p))

@@ -57,6 +57,8 @@ final class RemoteModel {
     @ObservationIgnored let setupStore = SetupStore()
     /// Goes up once per photo taken; the live picture blinks white on each change.
     var blinks = 0
+    /// Pro › Pick white: the next tap on the picture sets the white balance instead of the focus (0.5).
+    var pickingWhite = false
     @ObservationIgnored private var hadState = false
     /// Demo picture for screen tests and the guide pictures (no iPhone needed).
     let demo: Bool
@@ -272,6 +274,11 @@ final class RemoteModel {
         s.tilt = 0.4
         s.photosTaken = 3
         s.aspect = 3.0 / 4.0
+        s.kind = .normal; s.lightCue = false; s.torchAvailable = true
+        s.cheese = false; s.cheeseAvailable = true; s.raiseHand = false
+        if ProcessInfo.processInfo.arguments.contains("-demoKinds") {
+            s.kind = .hdr; s.series = SeriesProgress(kind: .hdr, taken: 2, total: 3); s.raiseHand = true
+        }
         state = s
         videoSize = CGSize(width: 960, height: 1280)
         found = []

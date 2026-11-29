@@ -109,6 +109,11 @@ struct LivePicture: View {
 
     private func tap(_ p: CGPoint, in rect: CGRect) {
         guard rect.contains(p) else { return }
+        if model.pickingWhite {
+            model.pickingWhite = false
+            model.send(.whiteAt(x: (p.x - rect.minX) / rect.width, y: (p.y - rect.minY) / rect.height))
+            return
+        }
         focusAt = p
         model.send(.focus(x: (p.x - rect.minX) / rect.width, y: (p.y - rect.minY) / rect.height))
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { if focusAt == p { focusAt = nil } }
@@ -124,6 +129,10 @@ struct LivePicture: View {
             }
             if s.heat != .normal { Pill(text: s.heat.title, symbol: "thermometer.medium") }
             if s.locked { Pill(text: "Locked", symbol: "lock.fill", tint: Theme.lens) }
+            if let series = s.series { Pill(text: series.text, symbol: series.kind.symbol).accessibilityIdentifier("seriesPill") }
+            if model.pickingWhite {
+                Pill(text: "Tap something white", symbol: "eyedropper").accessibilityIdentifier("pickWhiteHint")
+            }
             if s.recording { Pill(text: "Recording \(ShootRules.clock(s.recordingSeconds))", symbol: "record.circle", tint: Theme.record) }
             if s.timelapse.running {
                 Pill(text: "Time-lapse · \(s.timelapse.taken) taken" + (s.timelapse.nextIn.map { " · next in \($0) s" } ?? ""),
@@ -353,6 +362,9 @@ struct SideColumn: View {
                 Picker("Timer", selection: Binding(get: { s.timer }, set: { model.send(.timer($0)) })) {
                     ForEach(ShootRules.timers, id: \.self) { Text(ShootRules.timerText($0)).tag($0) }
                 }
+                if s.torchAvailable == true {
+                    Toggle("Light blinks before the shot", isOn: Binding(get: { s.lightCue ?? false }, set: { model.send(.lightCue($0)) }))
+                }
             } label: {
                 ColumnLabel(symbol: "timer", word: s.timer == 0 ? "Timer" : "\(s.timer) s", tint: s.timer == 0 ? .white : Theme.timer)
             }
@@ -365,6 +377,28 @@ struct SideColumn: View {
                         model.send(.livePhoto(!s.livePhoto))
                     }
                     .accessibilityIdentifier("liveButton")
+                }
+                if let kind = s.kind {
+                    Menu {
+                        Picker("Kind", selection: Binding(get: { kind }, set: { model.send(.photoKind($0)) })) {
+                            ForEach(PhotoKind.allCases, id: \.self) { k in
+                                Label { Text(k.title); Text(k.explain) } icon: { Image(systemName: k.symbol) }.tag(k)
+                            }
+                        }
+                    } label: {
+                        ColumnLabel(symbol: kind.symbol, word: kind.short, on: kind.isSeries)
+                    }
+                    .disabled(s.series != nil)
+                    .accessibilityIdentifier("kindButton")
+                }
+                if s.cheese != nil {
+                    Menu {
+                        Toggle("Say cheese", isOn: Binding(get: { s.cheese ?? false }, set: { model.send(.cheese($0)) }))
+                        Toggle("Raise a hand: 3 s timer", isOn: Binding(get: { s.raiseHand ?? false }, set: { model.send(.raiseHand($0)) }))
+                    } label: {
+                        ColumnLabel(symbol: "hand.raised", word: "Hands-free", on: s.cheese == true || s.raiseHand == true)
+                    }
+                    .accessibilityIdentifier("handsFreeButton")
                 }
             }
             if s.mode != .video {
