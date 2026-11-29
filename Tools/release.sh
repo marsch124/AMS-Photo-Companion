@@ -1,5 +1,5 @@
 #!/bin/bash
-# Archives and uploads AMS Photo Companion to TestFlight from this Mac.   Tools/release.sh <build number> [ios|mac|both]
+# Archives and uploads AMS Camera Companion (was Photo Companion) to TestFlight from this Mac.   Tools/release.sh <build number> [ios|mac|both]
 # Uses Martin's ADMIN App Store Connect key; the issuer ID is read from his memory note by asc.py.
 # App Store Connect app id: 6840654301. Afterwards check GET /v1/apps/6840654301/buildUploads for Apple's verdict.
 set -e

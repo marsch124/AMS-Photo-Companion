@@ -14,8 +14,8 @@ settings:
     CODE_SIGN_STYLE: Automatic
     SWIFT_VERSION: "5.0"
     # The version lives here only; the Info.plist reads it from these two.
-    MARKETING_VERSION: "0.2"
-    CURRENT_PROJECT_VERSION: "2"
+    MARKETING_VERSION: "0.3"
+    CURRENT_PROJECT_VERSION: "3"
 packages:
   PhotoCore:
     path: Core
@@ -50,9 +50,9 @@ targets:
     info:
       path: App/Config/Info.plist
       properties:
-        # "Companion" alone is one of Apple's own names (upload refusal 90129) — the name under the icon is "AMS Photo".
-        CFBundleDisplayName: AMS Photo
-        CFBundleName: AMS Photo Companion
+        # "Companion" alone is one of Apple's own names (upload refusal 90129) — the name under the icon is "AMS Camera" (0.3; was "AMS Photo").
+        CFBundleDisplayName: AMS Camera
+        CFBundleName: AMS Camera Companion
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleIconName: AppIcon

@@ -232,6 +232,7 @@ final class RemoteModel {
             if state.mode == .video { state.recording.toggle(); state.recordingSeconds = state.recording ? 42 : 0 }
             else if state.mode == .timelapse { state.timelapse.running.toggle(); state.timelapse.taken = 12; state.timelapse.nextIn = 3 }
             else { state.photosTaken += 1; show("Photo taken") }
+        case let .timedShutter(s): show("Photo in \(s) s")
         case let .setZoom(z): state.zoom = LensRules.clamp(z, min: state.minZoom, max: state.maxZoom)
         case let .mode(m): state.mode = m
         case let .flash(f): state.flash = f

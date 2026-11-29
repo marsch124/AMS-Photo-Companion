@@ -1,0 +1,8 @@
+0.3 — update BOTH the iPhone and the iPad (or Mac): the two must have the same version. The app is now called AMS Camera Companion (name under the icon: "AMS Camera").
+1. Hold the round shutter button on the iPad (or Mac) for half a second: a 3-second countdown starts and then the photo is taken, even with the Timer set to Off. The orange words "Hold: 3 s timer" under the button say so.
+2. A quick press still follows the Timer setting (Off, 3 s, 10 s). Press during a countdown: it cancels.
+3. Hold the shutter in Video and in Time-lapse: it starts after 3 s. Hold while it runs: it stops. The words are hidden while it runs.
+4. Try the hold on the iPhone alone, too.
+5. Stream Deck (Mac): hold the Shutter key on the Photo page: 3-second timer. A small white dot on the key is Deck Mate's sign for this.
+6. The .5×, 1× and 2× keys show a lens drawing (outer ring, inner ring; smaller for .5×, bigger for 2×); the Shape key shows two frames.
+7. Check that the name under the icon is "AMS Camera" and that the iPad still finds the iPhone as before.

@@ -1,6 +1,6 @@
-# AMS Photo Companion — Specification
+# AMS Camera Companion — Specification
 
-Version 0.2 (build 2), 29 Nov 2026. One native app for iPhone, iPad and Mac. The iPhone is the camera; the iPad or Mac shows the live picture and steers everything. Icons inside the app are Apple's SF Symbols.
+Version 0.3 (build 3), 29 Nov 2026. (Called AMS Photo Companion until 0.2; name under the icon "AMS Camera", before "AMS Photo". Bundle id, settings and the link between devices are unchanged.) One native app for iPhone, iPad and Mac. The iPhone is the camera; the iPad or Mac shows the live picture and steers everything. Icons inside the app are Apple's SF Symbols.
 
 ## 1. Roles
 - iPhone = camera. iPad and Mac = remote. The same app runs on all three; the device decides its role.
@@ -20,7 +20,7 @@ Version 0.2 (build 2), 29 Nov 2026. One native app for iPhone, iPad and Mac. The
 ## 3. iPad / Mac screen (layout "right column")
 ### 3.1 Not connected
 - Page "Looking for your iPhone…".
-- Step 1: Open AMS Photo on the iPhone. Step 2: Keep both close, with Wi-Fi and Bluetooth on; no network needed.
+- Step 1: Open AMS Camera on the iPhone. Step 2: Keep both close, with Wi-Fi and Bluetooth on; no network needed.
 - List of iPhones found; each row has a full-colour Kodak yellow "Connect" button with Kodak red words.
 
 ### 3.2 Live picture (left)
@@ -42,7 +42,7 @@ Version 0.2 (build 2), 29 Nov 2026. One native app for iPhone, iPad and Mac. The
 4. Live Photo — light circle behind it when on; only when the iPhone can.
 4b. Shape — symbol `aspectratio`, the shape as word under it ("4:3", "16:9", "1:1"); cycles 4:3 → 16:9 → 1:1; hidden in Video (see 3.6b).
 5. Helpers — menu with five switches: Grid, Level, Sharpness marks, Too-bright stripes, Brightness graph.
-6. Shutter — big, white ring (photo); red (video); orange (time-lapse).
+6. Shutter — big, white ring (photo); red (video); orange (time-lapse). Under it the words "Hold: 3 s timer" (see 3.6c).
 7. Mode switch: Photo · Video · Time-lapse.
 8. Pro — purple button; a purple dot on it whenever anything is set by hand.
 9. Last photo — small picture; opens the Photos page.
@@ -81,19 +81,28 @@ Slides in from the right; "Done" closes it; every change applies at once. Each v
 - Videos are always 16:9; the button is hidden in Video.
 - RAW stays the full 4:3 picture; the normal copy is cut.
 
+### 3.6c Hold the shutter (0.3)
+- A quick press works as before: it follows the Timer setting (Off, 3 s, 10 s).
+- Holding the round shutter button for 0.5 s takes the shot after a 3-second countdown, whatever the Timer is set to; just for that shot (`ShootRules.holdTimer` = 3). It sends `Command.timedShutter(Int)`.
+- In Video and Time-lapse, holding starts it after 3 s. Holding while it runs only stops it. A press during the countdown cancels it.
+- Under the button the words "Hold: 3 s timer" (caption, semibold, orange = the timer colour; identifier `shutterHoldHint`). Hidden while a video or time-lapse runs and while a countdown is on.
+- Works on the iPad/Mac remote and on the iPhone alone (its own shutter).
+- Accessibility: the shutter is one button ("Take photo" / "Start" / "Stop") with the action "3-second timer" for the hold.
+- Both devices must run 0.3: `timedShutter` is a new message (see section 7).
+
 ### 3.7 Photos
 - Every photo is saved in the iPhone's Photos; a full copy is sent to the iPad/Mac right away (thumbnail in the column). A short note "Saved in the iPhone's Photos" shows for a few seconds.
 - Photos page: this session's photos only; tap one to open it big; full-colour Kodak yellow "Save to Photos" (red words) and Share.
 - Session copies live in the app's own folder on the iPad/Mac. A new session starts when the app is connected afresh; old copies are cleared then unless saved.
 
 ## 4. iPhone screen
-- Alone: camera picture full screen, its own shutter and lens buttons, the line "Open AMS Photo on your iPad or Mac to steer this iPhone." and Settings.
+- Alone: camera picture full screen, its own shutter and lens buttons, the line "Open AMS Camera on your iPad or Mac to steer this iPhone." and Settings.
 - Steered: picture dimmed (if "Dim the iPhone while steered" is on), big label "Steered by iPad" (or "Steered by Mac"), the timer countdown, "Recording 0:42", photos taken count, and a "Disconnect" button.
 - Screen stays awake while the app is open.
 
 ## 5. Settings
 Gear with the word "Settings". Contains:
-- Version line "Version 0.2 (2)".
+- Version line "Version 0.3 (3)".
 - How it works (parts: Connect, The live picture, Taking pictures, Stream Deck, Helpers, Pro, Your photos, On the iPhone, Good to know; each one picture, day and night, and a few one-sentence lines).
 - What's new (every version, newest first).
 - Signs in this app.
@@ -115,7 +124,7 @@ Main buttons are always full colour, never grey. Works by day and by night.
 
 ## 7. Camera state shown by the remote (defaults)
 Lenses 1 and 2; zoom 1 (min 1, max 10); mode Photo; flash Off; timer 0; burst off; Live Photo off; RAW off; brighter/darker 0 (range −3…3); not locked; all Pro values Auto (ISO 100, shutter 1/125, 5500 K, focus 0.5 when taken by hand); time-lapse interval 5 s; battery unknown until sent; heat Cool; picture aspect 3:4; picture shape 4:3.
-Commands from the remote: shutter, cancel countdown, set zoom, focus point, lock, brighter/darker, mode, flash, timer, burst, Live Photo, RAW, ISO, shutter speed, white balance, manual focus, all automatic, time-lapse interval, helpers, picture shape, request key frame.
+Commands from the remote: shutter, cancel countdown, set zoom, focus point, lock, brighter/darker, mode, flash, timer, burst, Live Photo, RAW, ISO, shutter speed, white balance, manual focus, all automatic, time-lapse interval, helpers, picture shape, timed shutter (seconds; 0.3), request key frame. iPhone and iPad/Mac must run the same version.
 
 ## 8. Stored where
 - Photos and videos: the iPhone's Photos.
@@ -143,13 +152,14 @@ Commands from the remote: shutter, cancel countdown, set zoom, focus point, lock
 - Apple's run after each push is the safety net.
 
 ## 12. Version
-0.2 (build 2), 29 Nov 2026. What's new and How it works are in Settings and come from `Guide.swift`.
+0.3 (build 3), 29 Nov 2026. What's new and How it works are in Settings and come from `Guide.swift`.
 
 ## 13. Stream Deck and amsphoto:// links (0.2)
-- Deck Mate page "Photo" (15 keys) comes up by itself when AMS Photo Companion is in front on the Mac. Keys: Shutter, Photo, Video, Time-lapse, Timer (Off → 3 s → 10 s), .5×, 1×, 2×, Zoom in, Zoom out, Brighter, Darker, Lock, Shape (4:3 → 16:9 → 1:1), Photos.
+- Deck Mate page "Photo" (15 keys) comes up by itself when AMS Camera Companion is in front on the Mac. Keys: Shutter, Photo, Video, Time-lapse, Timer (Off → 3 s → 10 s), .5×, 1×, 2×, Zoom in, Zoom out, Brighter, Darker, Lock, Shape (4:3 → 16:9 → 1:1), Photos.
 - A key "Photo" on Life › Money & home opens the app.
 - The keys use links starting with `amsphoto://`:
   - `amsphoto://shutter`
+  - `amsphoto://shutter/3` (0.3; the held Shutter key: a 3-second timer just for this shot). Only timer values 3 or 10 are accepted; any other value is a plain shutter.
   - `amsphoto://mode/photo`, `amsphoto://mode/video`, `amsphoto://mode/timelapse`
   - `amsphoto://timer/next` (Off → 3 s → 10 s)
   - `amsphoto://zoom/0.5`, `zoom/1`, `zoom/2`, `zoom/5`, `zoom/in` (×1.25), `zoom/out` (÷1.25)
@@ -159,6 +169,20 @@ Commands from the remote: shutter, cancel countdown, set zoom, focus point, lock
   - `amsphoto://flash/next`
   - `amsphoto://photos`, `amsphoto://settings`
 - A link does nothing when no iPhone is connected, except `photos` and `settings`.
+
+## 13b. Deck Mate pictures (0.3)
+- The Shutter key: holding it = 3-second timer (`amsphoto://shutter/3`); a small white dot on the key means "hold does something else" (Deck Mate's own sign).
+- The .5×, 1× and 2× keys show a lens drawing: an outer ring with an inner ring, smaller for .5×, bigger for 2×. The Shape key shows a frame drawing (16:9 and 1:1 frames over each other). Before 0.3 these 4 keys showed words only.
+- They are own PNG pictures `picture:photo-lens-05`, `picture:photo-lens-1`, `picture:photo-lens-2` and `picture:photo-shape` in Deck Mate's Pictures folder.
+
+## 0.3 (29 November 2026)
+- Changed: name AMS Photo Companion → AMS Camera Companion; under the icon "AMS Photo" → "AMS Camera". Reason: the app works the iPhone's camera from the iPad or Mac; photos just go into Photos. Bundle id, settings, link unchanged. The Deck Mate key and page are still "Photo".
+- New: hold the shutter 0.5 s = 3-second timer for that shot, whatever the Timer setting (a quick press: unchanged). Words "Hold: 3 s timer" under the shutter (hidden while recording/time-lapse runs or a countdown is on). iPad/Mac and iPhone alone. Video/Time-lapse: hold starts after 3 s, hold while running stops. Accessibility action "3-second timer".
+- New: Stream Deck: hold the Shutter key = `amsphoto://shutter/3` (3 or 10 accepted, else plain shutter); `Command.timedShutter(Int)`.
+- Changed: Deck Mate keys .5×, 1×, 2× and Shape show drawings (4 keys; before words only; 11 keys still words).
+- Changed: iPhone and iPad/Mac must both run 0.3 (new message).
+- Updated: How it works (Connect, Taking pictures, Stream Deck), Signs (Orange includes the hold timer), the live-screen guide pictures, this specification.
+- Version 0.3 (build 3).
 
 ## 0.2 (29 November 2026)
 - New: picture shapes. Button "4:3" (symbol aspectratio, shape word under it) in the right column, under Live Photo/Burst, above Helpers; cycles 4:3 → 16:9 → 1:1 (before: always 4:3). 16:9 and 1:1 are cut from the middle.

@@ -1,4 +1,6 @@
-# AMS Photo Companion
+# AMS Camera Companion
+
+(Called AMS Photo Companion until 0.2; the name under the icon is "AMS Camera". Bundle id and the link between devices are unchanged.)
 
 One app for iPhone, iPad and Mac. The iPhone is the camera; the iPad or Mac shows its live picture and steers it
 (zoom, focus, brightness, timer, burst, Live Photo, video, time-lapse, Pro values). The two link directly over

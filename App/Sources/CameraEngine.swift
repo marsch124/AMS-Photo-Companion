@@ -231,6 +231,7 @@ final class CameraEngine: NSObject, @unchecked Sendable {
     func run(_ command: Command) {
         switch command {
         case .shutter: shutter()
+        case let .timedShutter(s): shutter(seconds: s)
         case .cancelCountdown: cancelCountdown()
         case let .setZoom(z): setZoom(z)
         case let .focus(x, y): focus(x: x, y: y)
@@ -394,21 +395,22 @@ final class CameraEngine: NSObject, @unchecked Sendable {
 
     // MARK: shutter
 
-    func shutter() {
+    /// seconds nil = as the timer is set; a held shutter gives its own (3 s).
+    func shutter(seconds: Int? = nil) {
         if state.countdown != nil { cancelCountdown(); return }
+        let wait = seconds ?? state.timer
         switch state.mode {
         case .video:
-            if state.recording { stopRecording() } else { afterTimer { self.startRecording() } }
+            if state.recording { stopRecording() } else { afterTimer(wait) { self.startRecording() } }
         case .timelapse:
-            if state.timelapse.running { stopTimelapse() } else { afterTimer { self.startTimelapse() } }
+            if state.timelapse.running { stopTimelapse() } else { afterTimer(wait) { self.startTimelapse() } }
         case .photo:
-            afterTimer { self.state.burst ? self.takeBurst() : self.takePhoto() }
+            afterTimer(wait) { self.state.burst ? self.takeBurst() : self.takePhoto() }
         }
     }
 
-    private func afterTimer(_ go: @escaping () -> Void) {
-        guard state.timer > 0 else { go(); return }
-        let seconds = state.timer
+    private func afterTimer(_ seconds: Int, _ go: @escaping () -> Void) {
+        guard seconds > 0 else { go(); return }
         countdownTask = Task { @MainActor in
             for left in stride(from: seconds, to: 0, by: -1) {
                 state.countdown = left; publish()

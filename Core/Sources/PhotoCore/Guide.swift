@@ -2,8 +2,8 @@ import Foundation
 
 /// The single source for the version the app shows, "What's new", "How it works" and "Signs in this app".
 public enum Guide {
-    public static let appVersion = "0.2"
-    public static let build = "2"
+    public static let appVersion = "0.3"
+    public static let build = "3"
 
     public struct Release: Identifiable, Sendable {
         public let version: String
@@ -33,6 +33,23 @@ public enum Guide {
     }
 
     public static let releases: [Release] = [
+        Release(version: "0.3 (build 3)", date: "29 Nov 2026", lines: [
+            "Changed: the app is now called AMS Camera Companion. Before: AMS Photo Companion. The name under the icon is now \"AMS Camera\" (before: \"AMS Photo\").",
+            "Changed: the reason is that the app works the iPhone's camera from the iPad or Mac; the photos just go into Photos. Nothing else changes: the same settings, the same link between your devices.",
+            "Changed: the Deck Mate key and page are still called \"Photo\".",
+            "New: hold the round shutter button for half a second and the shot is taken after a 3-second countdown, whatever the timer is set to. It counts for that one shot only.",
+            "Changed: a quick press works as before (before and now: it follows the timer setting, Off, 3 s or 10 s).",
+            "New: the words \"Hold: 3 s timer\" in orange (the timer colour) under the shutter button say so on the screen.",
+            "New: the words are hidden while a video or time-lapse runs and while a countdown is on.",
+            "New: it works on the iPad or Mac remote and on the iPhone alone.",
+            "New: in Video and Time-lapse, holding the shutter starts it after 3 s. Holding while it runs just stops it.",
+            "New: a press during the countdown cancels it.",
+            "New: on the Stream Deck, holding the Shutter key starts the 3-second timer (link amsphoto://shutter/3). A small white dot on the key means \"hold does something else\"; that is Deck Mate's own sign.",
+            "Changed: the keys .5×, 1× and 2× on the Deck Mate page now show a lens drawing (an outer ring with an inner ring; smaller for .5×, bigger for 2×). Before: words only.",
+            "Changed: the Shape key now shows a frame drawing (a 16:9 and a 1:1 frame over each other). Before: words only. That is 4 keys with a drawing, 11 still with words.",
+            "Changed: the iPhone and the iPad or Mac must both run 0.3, because there is a new message between them. Update both.",
+            "Updated: How it works (parts \"Connect\", \"Taking pictures\" and \"Stream Deck\", new names), Signs in this app (Orange now includes the hold timer), the pictures of the live screen and the specification.",
+        ]),
         Release(version: "0.2 (build 2)", date: "29 Nov 2026", lines: [
             "New: picture shapes. A button \"4:3\" in the right column (under Live Photo and Burst, above Helpers) changes the shape: 4:3 → 16:9 → 1:1. The word under the symbol is the shape.",
             "New: 4:3 is the camera's own full picture (before: always 4:3). 16:9 and 1:1 are cut from the middle.",
@@ -82,7 +99,7 @@ public enum Guide {
 
     public static let parts: [Part] = [
         Part(title: "Connect", picture: "connect", lines: [
-            "Open AMS Photo on the iPhone and on the iPad or Mac.",
+            "Open AMS Camera on the iPhone and on the iPad or Mac.",
             "Keep them close, with Wi-Fi and Bluetooth on. No Wi-Fi network is needed.",
             "Tap Connect beside your iPhone in the list.",
             "Next time it connects by itself.",
@@ -98,13 +115,13 @@ public enum Guide {
             "The big shutter takes the photo, or starts and stops a video or time-lapse.",
             "The switch under it chooses Photo, Video or Time-lapse.",
             "Flash, Timer, Burst and Live Photo are above it.",
-            "A timer shows a big orange countdown; press the shutter to cancel.",
+            "Hold the shutter for a 3 s timer, just for that shot; a big orange countdown shows, press again to cancel.",
             "Time-lapse takes one photo every 2 s up to every 5 min.",
             "The shape button (4:3, 16:9, 1:1) cuts the picture; the darkened parts are cut off.",
         ]),
         Part(title: "Stream Deck", picture: nil, lines: [
-            "On the Mac, the Photo page comes up by itself when AMS Photo Companion is in front.",
-            "Its 15 keys: Shutter, Photo, Video, Time-lapse, Timer, .5×, 1×, 2×, Zoom in, Zoom out, Brighter, Darker, Lock, Shape and Photos.",
+            "On the Mac, the Photo page comes up by itself when AMS Camera Companion is in front.",
+            "Its 15 keys: Shutter (hold it for a 3 s timer), Photo, Video, Time-lapse, Timer, .5×, 1×, 2×, Zoom in, Zoom out, Brighter, Darker, Lock, Shape and Photos.",
             "The key \"Photo\" on Life › Money & home opens the app.",
             "Nothing happens when no iPhone is connected.",
         ]),
@@ -162,7 +179,7 @@ public enum Guide {
         Sign(symbol: nil, colour: "pro", name: "Purple dot", meaning: "Something is set by hand in Pro."),
         Sign(symbol: nil, colour: "lens", name: "White", meaning: "Lens and focus: chosen lens, focus square, Locked."),
         Sign(symbol: nil, colour: "flash", name: "Amber", meaning: "Flash is on."),
-        Sign(symbol: nil, colour: "timer", name: "Orange", meaning: "Timed shooting: timer, countdown, time-lapse."),
+        Sign(symbol: nil, colour: "timer", name: "Orange", meaning: "Timed shooting: timer, \"Hold: 3 s timer\" under the shutter, countdown, time-lapse."),
         Sign(symbol: nil, colour: "record", name: "Red", meaning: "A video is being recorded."),
         Sign(symbol: nil, colour: "bright", name: "Pink", meaning: "Stripes on parts that are too bright."),
         Sign(symbol: nil, colour: "sharp", name: "Blue", meaning: "Points on sharp edges."),

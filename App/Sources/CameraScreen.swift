@@ -35,7 +35,7 @@ struct CameraScreen: View {
             }
             if !engine.cameraAllowed {
                 ContentUnavailableView("Camera is off", systemImage: "camera",
-                                       description: Text("Allow the camera for AMS Photo in the iPhone's Settings › Privacy › Camera."))
+                                       description: Text("Allow the camera for AMS Camera in the iPhone's Settings › Privacy › Camera."))
                     .background(.black)
             }
         }
@@ -46,7 +46,7 @@ struct CameraScreen: View {
     private var alone: some View {
         VStack {
             HStack {
-                Text("Open AMS Photo on your iPad or Mac to steer this iPhone.")
+                Text("Open AMS Camera on your iPad or Mac to steer this iPhone.")
                     .font(.footnote).foregroundStyle(.white)
                     .padding(8).background(.black.opacity(0.55), in: RoundedRectangle(cornerRadius: 8))
                 Spacer()
@@ -82,7 +82,7 @@ struct CameraScreen: View {
             }
             ModeSwitch(mode: engine.state.mode, locked: engine.state.recording || engine.state.timelapse.running) { engine.run(.mode($0)) }
                 .frame(maxWidth: .infinity)
-            ShutterButton(state: engine.state) { engine.run(.shutter) }
+            ShutterButton(state: engine.state) { engine.run(.shutter) } hold: { engine.run(.timedShutter(ShootRules.holdTimer)) }
                 .padding(.bottom, 20)
         }
     }

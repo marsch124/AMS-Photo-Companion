@@ -34,6 +34,10 @@ final class ShapeAndLinkTests: XCTestCase {
         s.zoom = 2; s.minZoom = 0.5; s.maxZoom = 10; s.timer = 3; s.exposureBias = 0; s.shape = .sixteenNine
         func a(_ u: String) -> PhotoLink.Action? { PhotoLink.action(URL(string: u)!, state: s) }
         XCTAssertEqual(a("amsphoto://shutter"), .command(.shutter))
+        // The held Shutter key (0.3): a 3-second timer just for this shot; odd numbers fall back to the plain shutter.
+        XCTAssertEqual(a("amsphoto://shutter/3"), .command(.timedShutter(3)))
+        XCTAssertEqual(a("amsphoto://shutter/7"), .command(.shutter))
+        XCTAssertEqual(ShootRules.holdTimer, 3)
         XCTAssertEqual(a("amsphoto://zoom/in"), .command(.setZoom(2.5)))
         XCTAssertEqual(a("amsphoto://zoom/0.5"), .command(.setZoom(0.5)))
         XCTAssertEqual(a("amsphoto://zoom/50"), .command(.setZoom(10)))

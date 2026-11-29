@@ -358,7 +358,7 @@ struct SideColumn: View {
             }
             HelpersMenu(model: model)
             Spacer(minLength: 4)
-            ShutterButton(state: s) { model.send(.shutter) }
+            ShutterButton(state: s) { model.send(.shutter) } hold: { model.send(.timedShutter(ShootRules.holdTimer)) }
             ModeSwitch(mode: s.mode, locked: s.recording || s.timelapse.running) { model.send(.mode($0)) }
             Spacer(minLength: 4)
             Button { showPro.toggle() } label: {
@@ -453,28 +453,48 @@ struct HelpersMenu: View {
     }
 }
 
+/// Press = take it (after the timer, if one is set). Hold = a 3-second timer just for this shot (0.3);
+/// the words "Hold: 3 s timer" under it say so on the screen.
 struct ShutterButton: View {
     let state: CameraState
     let action: () -> Void
+    let hold: () -> Void
     var body: some View {
+        let running = state.recording || state.timelapse.running
+        VStack(spacing: 3) {
+            ring
+            Text("Hold: \(ShootRules.holdTimer) s timer")
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(Theme.timer)
+                .opacity(running || state.countdown != nil ? 0 : 1)
+                .accessibilityIdentifier("shutterHoldHint")
+        }
+    }
+
+    @ViewBuilder private var ring: some View {
         let running = state.recording || state.timelapse.running
         let inner: Color = switch state.mode {
         case .photo: .white
         case .video: Theme.record
         case .timelapse: Theme.timer
         }
-        Button(action: action) {
-            ZStack {
-                Circle().stroke(.white, lineWidth: 4).frame(width: 70, height: 70)
-                if running {
-                    RoundedRectangle(cornerRadius: 6).fill(inner).frame(width: 28, height: 28)
-                } else {
-                    Circle().fill(inner).frame(width: 56, height: 56)
-                }
+        ZStack {
+            Circle().stroke(.white, lineWidth: 4).frame(width: 70, height: 70)
+            if running {
+                RoundedRectangle(cornerRadius: 6).fill(inner).frame(width: 28, height: 28)
+            } else {
+                Circle().fill(inner).frame(width: 56, height: 56)
             }
         }
-        .buttonStyle(.plain)
+        .contentShape(Circle())
+        // A hold of half a second starts the 3-second timer; a quick tap is the usual shutter.
+        .onLongPressGesture(minimumDuration: 0.5) { hold() }
+        .onTapGesture { action() }
+        .accessibilityElement()
+        .accessibilityAddTraits(.isButton)
         .accessibilityLabel(running ? "Stop" : state.mode == .photo ? "Take photo" : "Start")
+        .accessibilityAction { action() }
+        .accessibilityAction(named: "\(ShootRules.holdTimer)-second timer") { hold() }
         .accessibilityIdentifier("shutterButton")
     }
 }
@@ -530,7 +550,7 @@ struct LookingView: View {
         NavigationStack {
             List {
                 Section {
-                    Label("Open AMS Photo on the iPhone.", systemImage: "1.circle")
+                    Label("Open AMS Camera on the iPhone.", systemImage: "1.circle")
                     Label("Keep both close, with Wi-Fi and Bluetooth on — no network needed.", systemImage: "2.circle")
                 }
                 Section("iPhones nearby") {

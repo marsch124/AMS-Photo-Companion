@@ -81,6 +81,9 @@ public enum ProRules {
 /// Timer and time-lapse choices.
 public enum ShootRules {
     public static let timers = [0, 3, 10]
+    /// Holding the shutter (on the screen or on the Stream Deck's Shutter key) takes the shot after this many seconds,
+    /// whatever the timer is set to. A short press still follows the timer.
+    public static let holdTimer = 3
     public static let timelapseIntervals: [Double] = [2, 5, 10, 30, 60, 300]
     public static let burstCount = 10
 

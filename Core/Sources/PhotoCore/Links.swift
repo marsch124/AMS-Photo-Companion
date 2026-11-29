@@ -17,7 +17,10 @@ public enum PhotoLink {
         guard let first = parts.first else { return nil }
         let arg = parts.count > 1 ? parts[1] : ""
         switch first {
-        case "shutter": return .command(.shutter)
+        case "shutter":
+            // amsphoto://shutter/3 = the held Shutter key: a 3-second timer just for this shot.
+            if let s = Int(arg), s > 0, ShootRules.timers.contains(s) { return .command(.timedShutter(s)) }
+            return .command(.shutter)
         case "photos": return .photos
         case "settings": return .settings
         case "lock": return .command(.lock(!s.locked))

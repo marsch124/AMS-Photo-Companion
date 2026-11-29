@@ -136,6 +136,8 @@ public enum Heat: String, Codable, Sendable {
 public enum Command: Codable, Equatable, Sendable {
     /// Photo: take it (after the timer). Video and time-lapse: start, or stop when running.
     case shutter
+    /// The shutter, held: like `shutter`, but after this many seconds whatever the timer says (0.3).
+    case timedShutter(Int)
     case cancelCountdown
     /// The zoom as the buttons show it: 0.5, 1, 2, 5 …
     case setZoom(Double)
