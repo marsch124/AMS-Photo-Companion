@@ -40,6 +40,21 @@ final class RemoteModel {
     var shutterSound = UserDefaults.standard.object(forKey: "shutterSound") as? Bool ?? true {
         didSet { UserDefaults.standard.set(shutterSound, forKey: "shutterSound") }
     }
+    /// Show each new photo big over the live picture for 2 s (0.5).
+    var showEachPhoto = UserDefaults.standard.object(forKey: "showEachPhoto") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(showEachPhoto, forKey: "showEachPhoto") }
+    }
+    /// A warning sound when the iPhone's battery is low or it gets hot (0.5).
+    var warningSounds = UserDefaults.standard.object(forKey: "warningSounds") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(warningSounds, forKey: "warningSounds") }
+    }
+    /// The photo shown big over the live picture right now.
+    var shownPhoto: Received?
+    @ObservationIgnored private var shownToken = UUID()
+    @ObservationIgnored private var shownPinned = false
+    @ObservationIgnored private var batteryWarned = false
+    /// The saved setups (iCloud, mirrored on the device).
+    @ObservationIgnored let setupStore = SetupStore()
     /// Goes up once per photo taken; the live picture blinks white on each change.
     var blinks = 0
     @ObservationIgnored private var hadState = false
@@ -145,9 +160,11 @@ final class RemoteModel {
         case .message:
             switch Wire.decodeMessage(data) {
             case let .state(s)?:
-                let shots = ShootRules.newShots(old: hadState ? state : nil, new: s)
+                let old: CameraState? = hadState ? state : nil
+                let shots = ShootRules.newShots(old: old, new: s)
                 hadState = true
                 state = s
+                warnIfNeeded(old: old, new: s)
                 if shots > 0 { shutterClick(shots) }
             case let .note(t)?: show(t)
             default: break
@@ -161,7 +178,48 @@ final class RemoteModel {
             try? file.data.write(to: url)
             photos.insert(Received(name: file.name, url: url), at: 0)
             if saveEverything { save(photos[0]) }
+            showBig(photos[0])
         }
+    }
+
+    /// A new photo over the live picture for 2 s; a newer one replaces it and restarts the 2 s.
+    private func showBig(_ photo: Received) {
+        guard showEachPhoto, !state.timelapse.running else { return }
+        let token = UUID()
+        shownToken = token
+        withAnimation(.easeOut(duration: 0.15)) { shownPhoto = photo }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
+            guard let self, self.shownToken == token, !self.shownPinned else { return }
+            withAnimation(.easeIn(duration: 0.4)) { self.shownPhoto = nil }
+        }
+    }
+
+    func hideShownPhoto() {
+        shownToken = UUID()
+        shownPinned = false
+        withAnimation(.easeIn(duration: 0.2)) { shownPhoto = nil }
+    }
+
+    /// The warning sound and note, once per crossing (back above 20 % battery, or cool again, re-arms it).
+    private func warnIfNeeded(old: CameraState?, new: CameraState) {
+        if let b = new.battery, b > WarnRules.batteryReset || new.charging { batteryWarned = false }
+        var text: String?
+        if WarnRules.battery(old: old, new: new), !batteryWarned {
+            batteryWarned = true
+            text = "iPhone battery \(new.battery ?? WarnRules.batteryLimit) % — plug it in"
+        } else if WarnRules.heat(old: old, new: new) {
+            text = "iPhone is hot — the live picture is lowered"
+        }
+        guard let text else { return }
+        show(text)
+        if warningSounds { WarningSound.play() }
+    }
+
+    /// Applies a saved setup: each command in turn.
+    func apply(_ setup: Setup) {
+        guard connected else { show("Connect your iPhone first"); return }
+        for c in setup.commands() { send(c) }
+        show("Setup: \(setup.name)")
     }
 
     /// Sound + white blink, once per photo (a burst spreads them out a little).
@@ -237,6 +295,7 @@ final class RemoteModel {
         }
         let args = ProcessInfo.processInfo.arguments
         helpers = Helpers()  // the demo always starts from the standard helpers
+        if args.contains("-demoShowPhoto"), let first = photos.first { shownPhoto = first; shownPinned = true }
         if args.contains("-demoSharp") { helpers.peaking = true }
         if args.contains("-demoShape") { state.shape = .sixteenNine }
         if args.contains("-demoRecording") { state.mode = .video; state.recording = true; state.recordingSeconds = 42 }
@@ -289,11 +348,28 @@ final class RemoteModel {
 
 /// Which helpers show over the live picture.
 struct Helpers: Codable, Equatable {
+    /// Kept for old saved data: false = grid off.
     var grid = true
+    var gridKind: GridKind = .thirds
     var level = true
     var peaking = false
+    var peakColour: MarkColour = .blue
     var zebra = true
     var histogram = true
+
+    init() {}
+
+    /// Old saved data (no gridKind, no peakColour) still loads.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        grid = try c.decodeIfPresent(Bool.self, forKey: .grid) ?? true
+        gridKind = try c.decodeIfPresent(GridKind.self, forKey: .gridKind) ?? .thirds
+        level = try c.decodeIfPresent(Bool.self, forKey: .level) ?? true
+        peaking = try c.decodeIfPresent(Bool.self, forKey: .peaking) ?? false
+        peakColour = try c.decodeIfPresent(MarkColour.self, forKey: .peakColour) ?? .blue
+        zebra = try c.decodeIfPresent(Bool.self, forKey: .zebra) ?? true
+        histogram = try c.decodeIfPresent(Bool.self, forKey: .histogram) ?? true
+    }
 
     static func load() -> Helpers {
         guard let d = UserDefaults.standard.data(forKey: "helpers"), let h = try? JSONDecoder().decode(Helpers.self, from: d) else { return Helpers() }
@@ -301,6 +377,15 @@ struct Helpers: Codable, Equatable {
     }
 
     func save() { UserDefaults.standard.set(try? JSONEncoder().encode(self), forKey: "helpers") }
+}
+
+/// The warning sound (low battery, hot iPhone).
+enum WarningSound {
+    #if os(macOS)
+    static func play() { NSSound(named: "Basso")?.play() }
+    #else
+    static func play() { AudioServicesPlaySystemSound(1073) }
+    #endif
 }
 
 /// The shutter click on the iPad (the system camera sound) and the Mac (the screenshot sound).
