@@ -18,6 +18,8 @@ enum Theme {
     static let level = Color(red: 0.25, green: 0.82, blue: 0.40)
     /// Pro, set by hand.
     static let pro = Color(red: 0.62, green: 0.42, blue: 0.95)
+    /// Movement shutter (0.6): the watched box and its words. Indigo; nothing else is indigo.
+    static let motion = Color(red: 0.36, green: 0.36, blue: 0.92)
     /// Main buttons: Connect, Save to Photos — Kodak yellow with Kodak red words (0.2).
     static let main = Color(red: 0.98, green: 0.73, blue: 0.09)
     static let mainWords = Color(red: 0.86, green: 0.14, blue: 0.16)

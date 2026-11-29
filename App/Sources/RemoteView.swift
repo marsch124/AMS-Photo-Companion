@@ -29,6 +29,7 @@ struct RemoteView: View {
         HStack(spacing: 0) {
             VStack(spacing: 0) {
                 LivePicture(model: model)
+                Strip06(model: model)
                 BottomBar(model: model)
             }
             .overlay(alignment: .trailing) {
@@ -74,6 +75,15 @@ struct LivePicture: View {
                     .offset(x: rect.minX, y: rect.minY)
                     .allowsHitTesting(false)
 
+                Overlay06(model: model, size: rect.size)
+                    .offset(x: rect.minX, y: rect.minY)
+                    .allowsHitTesting(false)
+
+                if model.drawingMotion {
+                    DrawLayer(model: model, size: rect.size)
+                        .offset(x: rect.minX, y: rect.minY)
+                }
+
                 ShutterBlink(count: model.blinks)
                     .frame(width: rect.width, height: rect.height)
                     .offset(x: rect.minX, y: rect.minY)
@@ -114,6 +124,11 @@ struct LivePicture: View {
             model.send(.whiteAt(x: (p.x - rect.minX) / rect.width, y: (p.y - rect.minY) / rect.height))
             return
         }
+        if model.following {
+            model.following = false
+            model.send(.track(x: (p.x - rect.minX) / rect.width, y: (p.y - rect.minY) / rect.height))
+            return
+        }
         focusAt = p
         model.send(.focus(x: (p.x - rect.minX) / rect.width, y: (p.y - rect.minY) / rect.height))
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { if focusAt == p { focusAt = nil } }
@@ -128,6 +143,11 @@ struct LivePicture: View {
                     .accessibilityIdentifier("batteryPill")
             }
             if s.heat != .normal { Pill(text: s.heat.title, symbol: "thermometer.medium") }
+            if s.waitingForStill == true { Pill(text: "Hold still…", symbol: "hand.raised.slash").accessibilityIdentifier("holdStillPill") }
+            if let f = s.framing {
+                Pill(text: f.text, symbol: f.allIn ? "checkmark.circle" : "person.2", tint: f.allIn ? Theme.level : .white)
+                    .accessibilityIdentifier("framingPill")
+            }
             if s.locked { Pill(text: "Locked", symbol: "lock.fill", tint: Theme.lens) }
             if let series = s.series { Pill(text: series.text, symbol: series.kind.symbol).accessibilityIdentifier("seriesPill") }
             if model.pickingWhite {
@@ -343,6 +363,8 @@ struct SideColumn: View {
 
     var body: some View {
         let s = model.state
+        GeometryReader { geo in
+        ScrollView(.vertical, showsIndicators: false) {
         VStack(spacing: 10) {
             ColumnButton(symbol: "gearshape", word: "Settings") { showSettings = true }
                 .accessibilityIdentifier("settingsButton")
@@ -365,8 +387,12 @@ struct SideColumn: View {
                 if s.torchAvailable == true {
                     Toggle("Light blinks before the shot", isOn: Binding(get: { s.lightCue ?? false }, set: { model.send(.lightCue($0)) }))
                 }
+                if s.framingGuide != nil {
+                    Toggle("Say where to stand", isOn: Binding(get: { s.framingGuide ?? false }, set: { model.send(.framingGuide($0)) }))
+                }
             } label: {
-                ColumnLabel(symbol: "timer", word: s.timer == 0 ? "Timer" : "\(s.timer) s", tint: s.timer == 0 ? .white : Theme.timer)
+                ColumnLabel(symbol: "timer", word: s.timer == 0 ? "Timer" : "\(s.timer) s", tint: s.timer == 0 ? .white : Theme.timer,
+                            on: s.framingGuide == true)
             }
             .accessibilityIdentifier("timerButton")
             if s.mode == .photo {
@@ -385,6 +411,11 @@ struct SideColumn: View {
                                 Label { Text(k.title); Text(k.explain) } icon: { Image(systemName: k.symbol) }.tag(k)
                             }
                         }
+                        if kind.isSeries, s.holdStill != nil {
+                            Divider()
+                            Toggle("Wait until still", isOn: Binding(get: { s.holdStill ?? false }, set: { model.send(.holdStill($0)) }))
+                            Toggle("Line up shots (no stand)", isOn: Binding(get: { s.alignShots ?? false }, set: { model.send(.alignShots($0)) }))
+                        }
                     } label: {
                         ColumnLabel(symbol: kind.symbol, word: kind.short, on: kind.isSeries)
                     }
@@ -400,6 +431,41 @@ struct SideColumn: View {
                     }
                     .accessibilityIdentifier("handsFreeButton")
                 }
+            }
+            if s.mode == .photo, s.holdStill != nil {
+                ColumnButton(symbol: "figure.walk.motion", word: "Movement", tint: s.motionWatch != nil || model.drawingMotion ? Theme.motion : .white,
+                             on: s.motionWatch != nil || model.drawingMotion) {
+                    model.following = false
+                    model.drawingMotion.toggle()
+                }
+                .accessibilityIdentifier("motionButton")
+            }
+            if s.holdStill != nil {
+                ColumnButton(symbol: "scope", word: "Follow", on: model.following || s.tracking != nil) {
+                    if s.tracking != nil { model.send(.stopTracking) } else { model.drawingMotion = false; model.following.toggle() }
+                }
+                .accessibilityIdentifier("followButton")
+            }
+            if s.mode == .photo, s.blurAvailable == true, (s.kind ?? .normal) == .normal {
+                ColumnButton(symbol: "camera.aperture", word: "Blur", on: s.blur != nil) {
+                    model.send(.blur(s.blur == nil ? BlurRules.standard : nil))
+                }
+                .accessibilityIdentifier("blurButton")
+            }
+            if s.mode == .video, let rates = s.frameRates {
+                Menu {
+                    Picker("Frames per second", selection: Binding(get: { s.frameRate ?? 30 }, set: { model.send(.frameRate($0)) })) {
+                        ForEach(rates, id: \.self) { r in Label { Text(FrameRateRules.title(r)); Text(FrameRateRules.explain(r)) } icon: { EmptyView() }.tag(r) }
+                    }
+                    if s.stabilize != nil {
+                        Toggle("Steady video", isOn: Binding(get: { s.stabilize ?? false }, set: { model.send(.stabilize($0)) }))
+                            .accessibilityIdentifier("stabilizeToggle")
+                    }
+                } label: {
+                    ColumnLabel(symbol: "film", word: "\(s.frameRate ?? 30) fps", on: FrameRateRules.isSlowMotion(s.frameRate ?? 30))
+                }
+                .disabled(s.recording)
+                .accessibilityIdentifier("frameRateMenu")
             }
             if s.mode != .video {
                 ColumnButton(symbol: "aspectratio", word: s.shape.title) { model.send(.aspect(s.shape.next)) }
@@ -449,6 +515,10 @@ struct SideColumn: View {
         }
         .foregroundStyle(.white)
         .padding(.vertical, 12)
+        .frame(width: 92)
+        .frame(minHeight: geo.size.height)
+        }
+        }
         .frame(width: 92)
         .background(Color(white: 0.07))
     }

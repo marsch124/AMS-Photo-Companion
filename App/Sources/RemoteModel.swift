@@ -60,6 +60,20 @@ final class RemoteModel {
     /// Pro › Pick white: the next tap on the picture sets the white balance instead of the focus (0.5).
     var pickingWhite = false
     @ObservationIgnored private var hadState = false
+    /// 0.6 Movement shutter: drag a box on the picture.
+    var drawingMotion = false
+    /// 0.6 Follow focus: the next tap on the picture is what focus follows.
+    var following = false
+    /// 0.6 Ghost: a photo shown see-through over the live picture (remote only).
+    var ghost: URL?
+    var ghostOpacity = 0.35
+    /// 0.6 Keep or bin: photos kept in this session.
+    var kept: Set<UUID> = []
+    @ObservationIgnored private let ghostFolder: URL = {
+        let u = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Ghost", isDirectory: true)
+        try? FileManager.default.createDirectory(at: u, withIntermediateDirectories: true)
+        return u
+    }()
     /// Demo picture for screen tests and the guide pictures (no iPhone needed).
     let demo: Bool
 
@@ -76,6 +90,10 @@ final class RemoteModel {
 
     init(demo: Bool = false) {
         self.demo = demo
+        if !demo, let n = UserDefaults.standard.string(forKey: "ghostName") {
+            let u = ghostFolder.appendingPathComponent(n)
+            if FileManager.default.fileExists(atPath: u.path) { ghost = u }
+        }
         if demo { fillDemo(); return }
         display.onSize = { [weak self] s in self?.videoSize = s }
         display.onNeedKeyFrame = { [weak self] in self?.client.send(.keyFrame) }
@@ -262,6 +280,33 @@ final class RemoteModel {
         if let i = photos.firstIndex(where: { $0.id == photo.id }) { photos[i].saved = true }
     }
 
+    // MARK: 0.6 ghost, bin
+
+    /// Copies the photo to its own folder (the photos folder is emptied at each start) and remembers its name.
+    func useAsGhost(_ photo: Received) {
+        let dest = ghostFolder.appendingPathComponent(photo.name)
+        if let old = ghost, old != dest { try? FileManager.default.removeItem(at: old) }
+        try? FileManager.default.removeItem(at: dest)
+        try? FileManager.default.copyItem(at: photo.url, to: dest)
+        ghost = dest
+        UserDefaults.standard.set(photo.name, forKey: "ghostName")
+        show("Ghost on: the photo shows see-through on the live picture")
+    }
+
+    func clearGhost() {
+        if let g = ghost { try? FileManager.default.removeItem(at: g) }
+        ghost = nil
+        UserDefaults.standard.removeObject(forKey: "ghostName")
+    }
+
+    /// Removes the copy on this device and tells the iPhone.
+    func bin(_ photo: Received) {
+        try? FileManager.default.removeItem(at: photo.url)
+        photos.removeAll { $0.id == photo.id }
+        if shownPhoto?.id == photo.id { shownPhoto = nil }
+        send(.binPhotos([photo.name]))
+    }
+
     // MARK: demo (invented values, no iPhone)
 
     private func fillDemo() {
@@ -314,6 +359,18 @@ final class RemoteModel {
             state.manual.isoAuto = false; state.manual.iso = 400
             state.manual.shutterAuto = false; state.manual.shutter = 1.0 / 250
         }
+        if args.contains("-demo06") {
+            state.holdStill = true; state.steadiness = 0.9; state.waitingForStill = false; state.alignShots = true
+            state.kind = .hdr
+            state.motionWatch = MotionWatch(box: Box(x: 0.55, y: 0.30, w: 0.30, h: 0.30), sensitivity: 2)
+            state.tracking = Box(x: 0.30, y: 0.45, w: 0.20, h: 0.20)
+            state.framingGuide = true
+            state.framing = FramingHint(people: 2, text: "All 2 in", allIn: true)
+            state.frameRate = 30; state.frameRates = [24, 30, 60, 120, 240]; state.stabilize = true
+            state.blur = 0.5; state.blurAvailable = true
+            state.binned = 3
+            if let first = photos.first { ghost = first.url }
+        }
         if args.contains("-demoLooking") {
             link = .looking
             found = []
@@ -347,6 +404,19 @@ final class RemoteModel {
         case let .lightCue(on): state.lightCue = on
         case let .cheese(on): state.cheese = on
         case let .raiseHand(on): state.raiseHand = on
+        case let .holdStill(on): state.holdStill = on
+        case let .alignShots(on): state.alignShots = on
+        case let .motionWatch(w): state.motionWatch = w
+        case let .track(x, y): state.tracking = Box(x: x - 0.1, y: y - 0.1, w: 0.2, h: 0.2).clamped
+        case .stopTracking: state.tracking = nil
+        case let .framingGuide(on):
+            state.framingGuide = on
+            state.framing = on ? FramingHint(people: 2, text: "All 2 in", allIn: true) : nil
+        case let .frameRate(f): state.frameRate = f
+        case let .stabilize(on): state.stabilize = on
+        case let .blur(b): state.blur = b
+        case let .binPhotos(n): state.binned = (state.binned ?? 0) + n.count
+        case .deleteBinned, .keepBinned: state.binned = 0
         case .whiteAt: state.manual.whiteBalanceAuto = false; state.manual.kelvin = 5200; show("White balance set from the tapped spot")
         default: break
         }
