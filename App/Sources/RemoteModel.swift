@@ -1,0 +1,252 @@
+import Foundation
+import Observation
+import Photos
+import PhotoCore
+import SwiftUI
+
+/// The iPad/Mac side: what the remote screen shows and what it sends.
+@Observable
+@MainActor
+final class RemoteModel {
+    enum Link: Equatable { case looking, connecting(String), connected(String) }
+
+    struct Received: Identifiable, Equatable {
+        let id = UUID()
+        let name: String
+        let url: URL
+        var saved = false
+    }
+
+    var link: Link = .looking
+    var found: [RemoteClient.Found] = []
+    var state = CameraState()
+    var overlay: OverlayFrame?
+    var photos: [Received] = []
+    var note: String?
+    var videoSize: CGSize = CGSize(width: 960, height: 1280)
+    /// Shown helpers (kept on this device).
+    var helpers = Helpers.load() { didSet { helpers.save(); sendOverlays() } }
+    var saveEverything = UserDefaults.standard.bool(forKey: "saveEverything") {
+        didSet { UserDefaults.standard.set(saveEverything, forKey: "saveEverything") }
+    }
+    /// Demo picture for screen tests and the guide pictures (no iPhone needed).
+    let demo: Bool
+
+    @ObservationIgnored let display = StreamDisplay()
+    @ObservationIgnored private let client = RemoteClient()
+    @ObservationIgnored private var lastName = UserDefaults.standard.string(forKey: "lastIPhone")
+    @ObservationIgnored private var userDisconnected = false
+    @ObservationIgnored private let folder: URL = {
+        let u = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Received", isDirectory: true)
+        try? FileManager.default.removeItem(at: u)  // copies are for this session only
+        try? FileManager.default.createDirectory(at: u, withIntermediateDirectories: true)
+        return u
+    }()
+
+    init(demo: Bool = false) {
+        self.demo = demo
+        if demo { fillDemo(); return }
+        display.onSize = { [weak self] s in self?.videoSize = s }
+        display.onNeedKeyFrame = { [weak self] in self?.client.send(.keyFrame) }
+        client.onFound = { [weak self] list in self?.foundChanged(list) }
+        client.onFrame = { [weak self] kind, data in self?.received(kind, data) }
+        client.onConnected = { [weak self] on, name in self?.connectedChanged(on, name) }
+        client.browse()
+    }
+
+    var connected: Bool { if case .connected = link { true } else { false } }
+
+    func connect(_ f: RemoteClient.Found) {
+        userDisconnected = false
+        link = .connecting(f.name)
+        client.connect(f)
+    }
+
+    func disconnect() {
+        userDisconnected = true
+        client.disconnect()
+    }
+
+    func send(_ c: Command) {
+        if demo { demoApply(c); return }
+        client.send(c)
+    }
+
+    private func foundChanged(_ list: [RemoteClient.Found]) {
+        found = list
+        // Reconnect by itself to the last iPhone.
+        if case .looking = link, !userDisconnected, let last = lastName, let f = list.first(where: { $0.name == last }) {
+            connect(f)
+        }
+    }
+
+    private func connectedChanged(_ on: Bool, _ name: String?) {
+        if on, let name {
+            link = .connected(name)
+            lastName = name
+            UserDefaults.standard.set(name, forKey: "lastIPhone")
+            #if os(iOS)
+            let me = "iPad"
+            #else
+            let me = "Mac"
+            #endif
+            client.line?.send(.hello(Hello(deviceName: me, role: .remote)))
+            sendOverlays()
+            client.send(.keyFrame)
+        } else {
+            link = .looking
+            display.clear()
+            overlay = nil
+            // Try again by itself after a short drop.
+            if !userDisconnected, let n = name, let f = found.first(where: { $0.name == n }) {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
+                    guard let self, case .looking = self.link, !self.userDisconnected else { return }
+                    self.connect(f)
+                }
+            }
+        }
+    }
+
+    private func sendOverlays() {
+        client.send(.overlays(OverlaySet(histogram: helpers.histogram, zebra: helpers.zebra, peaking: helpers.peaking)))
+    }
+
+    private func received(_ kind: Wire.Kind, _ data: Data) {
+        switch kind {
+        case .message:
+            switch Wire.decodeMessage(data) {
+            case let .state(s)?: state = s
+            case let .note(t)?: show(t)
+            default: break
+            }
+        case .videoConfig: display.configure(data)
+        case .videoFrame: display.show(data)
+        case .overlay: overlay = OverlayFrame.decode(data)
+        case .photo:
+            guard let file = PhotoFile.decode(data) else { return }
+            let url = folder.appendingPathComponent(file.name)
+            try? file.data.write(to: url)
+            photos.insert(Received(name: file.name, url: url), at: 0)
+            if saveEverything { save(photos[0]) }
+        }
+    }
+
+    func show(_ text: String) {
+        note = text
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in if self?.note == text { self?.note = nil } }
+    }
+
+    func save(_ photo: Received) {
+        if demo { mark(photo); show("Saved in Photos"); return }
+        PHPhotoLibrary.requestAuthorization(for: .addOnly) { status in
+            guard status == .authorized || status == .limited else {
+                Task { @MainActor in self.show("Photos needs your OK: Settings › Privacy › Photos") }
+                return
+            }
+            PHPhotoLibrary.shared().performChanges({
+                PHAssetCreationRequest.forAsset().addResource(with: .photo, fileURL: photo.url, options: nil)
+            }) { ok, _ in
+                Task { @MainActor in
+                    if ok { self.mark(photo) }
+                    self.show(ok ? "Saved in Photos" : "Could not save in Photos")
+                }
+            }
+        }
+    }
+
+    private func mark(_ photo: Received) {
+        if let i = photos.firstIndex(where: { $0.id == photo.id }) { photos[i].saved = true }
+    }
+
+    // MARK: demo (invented values, no iPhone)
+
+    private func fillDemo() {
+        link = .connected("iPhone")
+        var s = CameraState()
+        s.lenses = LensRules.buttons(hasUltraWide: true, teleFactors: [5])
+        s.zoom = 1; s.minZoom = 0.5; s.maxZoom = 15
+        s.battery = 82; s.heat = .normal
+        s.livePhotoAvailable = true; s.rawAvailable = true
+        s.tilt = 0.4
+        s.photosTaken = 3
+        s.aspect = 3.0 / 4.0
+        state = s
+        videoSize = CGSize(width: 960, height: 1280)
+        found = []
+        var o = OverlayFrame(width: 4, height: 4)
+        o.histogram = (0..<OverlayFrame.bins).map { i in
+            let x = Double(i) / Double(OverlayFrame.bins)
+            return UInt8(min(255, 40 + 200 * exp(-pow((x - 0.45) / 0.18, 2)) + 120 * exp(-pow((x - 0.85) / 0.06, 2))))
+        }
+        overlay = o
+        // The real picture checks, worked out on the invented picture.
+        if let gray = DemoScene.gray(width: 240, height: 320) {
+            overlay = Analysis.compute(gray: gray, width: 240, height: 320, set: OverlaySet(histogram: true, zebra: true, peaking: true))
+        }
+        // Three invented photos for the Photos page.
+        for i in 0..<3 {
+            let url = folder.appendingPathComponent("AMS-demo-\(i + 1).png")
+            if let data = DemoScene.png(width: 600, height: 800, shift: Double(i) * 0.08) {
+                try? data.write(to: url)
+                photos.append(Received(name: url.lastPathComponent, url: url, saved: i == 2))
+            }
+        }
+        let args = ProcessInfo.processInfo.arguments
+        helpers = Helpers()  // the demo always starts from the standard helpers
+        if args.contains("-demoSharp") { helpers.peaking = true }
+        if args.contains("-demoRecording") { state.mode = .video; state.recording = true; state.recordingSeconds = 42 }
+        if args.contains("-demoTimelapse") {
+            state.mode = .timelapse; state.timelapse.running = true; state.timelapse.taken = 12; state.timelapse.nextIn = 3
+        }
+        if args.contains("-demoCountdown") { state.timer = 3; state.countdown = 3 }
+        if args.contains("-demoPro") {
+            state.manual.isoAuto = false; state.manual.iso = 400
+            state.manual.shutterAuto = false; state.manual.shutter = 1.0 / 250
+        }
+        if args.contains("-demoLooking") {
+            link = .looking
+            found = []
+        }
+    }
+
+    private func demoApply(_ c: Command) {
+        switch c {
+        case .shutter:
+            if state.mode == .video { state.recording.toggle(); state.recordingSeconds = state.recording ? 42 : 0 }
+            else if state.mode == .timelapse { state.timelapse.running.toggle(); state.timelapse.taken = 12; state.timelapse.nextIn = 3 }
+            else { state.photosTaken += 1; show("Photo taken") }
+        case let .setZoom(z): state.zoom = LensRules.clamp(z, min: state.minZoom, max: state.maxZoom)
+        case let .mode(m): state.mode = m
+        case let .flash(f): state.flash = f
+        case let .timer(t): state.timer = t
+        case let .burst(b): state.burst = b
+        case let .livePhoto(l): state.livePhoto = l
+        case let .raw(r): state.raw = r
+        case let .exposureBias(b): state.exposureBias = b
+        case let .lock(l): state.locked = l
+        case let .iso(v): state.manual.isoAuto = v == nil; if let v { state.manual.iso = v }
+        case let .shutterSpeed(v): state.manual.shutterAuto = v == nil; if let v { state.manual.shutter = v }
+        case let .whiteBalance(v): state.manual.whiteBalanceAuto = v == nil; if let v { state.manual.kelvin = v }
+        case let .manualFocus(v): state.manual.focusAuto = v == nil; if let v { state.manual.lensPosition = v }
+        case .allAuto: state.manual = ManualState(); state.locked = false; state.exposureBias = 0
+        case let .timelapseInterval(s): state.timelapse.interval = s
+        default: break
+        }
+    }
+}
+
+/// Which helpers show over the live picture.
+struct Helpers: Codable, Equatable {
+    var grid = true
+    var level = true
+    var peaking = false
+    var zebra = true
+    var histogram = true
+
+    static func load() -> Helpers {
+        guard let d = UserDefaults.standard.data(forKey: "helpers"), let h = try? JSONDecoder().decode(Helpers.self, from: d) else { return Helpers() }
+        return h
+    }
+
+    func save() { UserDefaults.standard.set(try? JSONEncoder().encode(self), forKey: "helpers") }
+}

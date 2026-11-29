@@ -1,0 +1,241 @@
+import Foundation
+
+/// How the iPhone (the camera) and the iPad or Mac (the remote) talk.
+/// Every piece on the wire is one frame: 1 byte kind, 4 bytes length (big-endian), then the payload.
+public enum Wire {
+    /// The Bonjour name both sides look for. Must match NSBonjourServices in Info.plist.
+    public static let serviceType = "_amsphoto._tcp"
+    /// Bumped when an older app could no longer understand a newer one.
+    public static let protocolVersion = 1
+    public static let headerSize = 5
+    /// Nothing bigger is ever accepted (a RAW-sized photo is ~80 MB).
+    public static let maxPayload = 200 * 1024 * 1024
+
+    public enum Kind: UInt8, Sendable {
+        case message = 1      // JSON: Message
+        case videoConfig = 2  // H.264 parameter sets (SPS, PPS)
+        case videoFrame = 3   // one H.264 frame, length-prefixed NAL units
+        case overlay = 4      // OverlayFrame.encoded()
+        case photo = 5        // PhotoFile.encoded()
+    }
+
+    public static func frame(_ kind: Kind, _ payload: Data) -> Data {
+        var out = Data(capacity: headerSize + payload.count)
+        out.append(kind.rawValue)
+        out.append(contentsOf: UInt32(payload.count).bigEndianBytes)
+        out.append(payload)
+        return out
+    }
+
+    /// Reads a 5-byte header. Nil when the bytes are not a valid header.
+    public static func header(_ bytes: Data) -> (kind: Kind, length: Int)? {
+        guard bytes.count >= headerSize else { return nil }
+        let b = [UInt8](bytes.prefix(headerSize))
+        guard let kind = Kind(rawValue: b[0]) else { return nil }
+        let length = Int(b[1]) << 24 | Int(b[2]) << 16 | Int(b[3]) << 8 | Int(b[4])
+        guard length <= maxPayload else { return nil }
+        return (kind, length)
+    }
+
+    public static func encode(_ message: Message) -> Data {
+        frame(.message, (try? JSONEncoder().encode(message)) ?? Data())
+    }
+
+    public static func decodeMessage(_ payload: Data) -> Message? {
+        try? JSONDecoder().decode(Message.self, from: payload)
+    }
+
+    /// H.264 parameter sets: count byte, then for each a 2-byte length and the bytes.
+    public static func encodeParameterSets(_ sets: [Data]) -> Data {
+        var out = Data([UInt8(sets.count)])
+        for s in sets {
+            out.append(contentsOf: UInt16(s.count).bigEndianBytes)
+            out.append(s)
+        }
+        return out
+    }
+
+    public static func decodeParameterSets(_ data: Data) -> [Data]? {
+        let b = [UInt8](data)
+        guard let n = b.first else { return nil }
+        var i = 1, out: [Data] = []
+        for _ in 0..<n {
+            guard i + 2 <= b.count else { return nil }
+            let len = Int(b[i]) << 8 | Int(b[i + 1]); i += 2
+            guard i + len <= b.count else { return nil }
+            out.append(Data(b[i..<i + len])); i += len
+        }
+        return out
+    }
+
+    /// A video frame: 1 byte (1 = key frame), 8 bytes time in microseconds, then the frame bytes.
+    public static func encodeVideoFrame(keyFrame: Bool, micros: UInt64, data: Data) -> Data {
+        var out = Data([keyFrame ? 1 : 0])
+        out.append(contentsOf: micros.bigEndianBytes)
+        out.append(data)
+        return out
+    }
+
+    public static func decodeVideoFrame(_ payload: Data) -> (keyFrame: Bool, micros: UInt64, data: Data)? {
+        guard payload.count > 9 else { return nil }
+        let b = [UInt8](payload.prefix(9))
+        var micros: UInt64 = 0
+        for i in 1...8 { micros = micros << 8 | UInt64(b[i]) }
+        return (b[0] == 1, micros, payload.dropFirst(9))
+    }
+}
+
+extension FixedWidthInteger {
+    var bigEndianBytes: [UInt8] { withUnsafeBytes(of: bigEndian) { Array($0) } }
+}
+
+/// Everything sent as JSON.
+public enum Message: Codable, Equatable, Sendable {
+    case hello(Hello)
+    case state(CameraState)
+    case command(Command)
+    /// A short line the other side shows for a few seconds ("Saved in the iPhone's Photos").
+    case note(String)
+}
+
+public struct Hello: Codable, Equatable, Sendable {
+    public var version: Int
+    public var deviceName: String
+    public var role: Role
+    public init(version: Int = Wire.protocolVersion, deviceName: String, role: Role) {
+        self.version = version; self.deviceName = deviceName; self.role = role
+    }
+}
+
+public enum Role: String, Codable, Sendable { case camera, remote }
+
+public enum CaptureMode: String, Codable, CaseIterable, Sendable {
+    case photo, video, timelapse
+    public var title: String {
+        switch self { case .photo: "Photo"; case .video: "Video"; case .timelapse: "Time-lapse" }
+    }
+}
+
+public enum FlashMode: String, Codable, CaseIterable, Sendable {
+    case off, auto, on
+    public var title: String {
+        switch self { case .off: "Flash off"; case .auto: "Flash auto"; case .on: "Flash on" }
+    }
+}
+
+public enum Heat: String, Codable, Sendable {
+    case normal, fair, serious, critical
+    public var title: String {
+        switch self { case .normal: "Cool"; case .fair: "Warm"; case .serious: "Hot"; case .critical: "Too hot" }
+    }
+    /// From "serious" on the iPhone lowers the live picture to keep going.
+    public var isHot: Bool { self == .serious || self == .critical }
+}
+
+/// What the remote asks the camera to do.
+public enum Command: Codable, Equatable, Sendable {
+    /// Photo: take it (after the timer). Video and time-lapse: start, or stop when running.
+    case shutter
+    case cancelCountdown
+    /// The zoom as the buttons show it: 0.5, 1, 2, 5 …
+    case setZoom(Double)
+    /// Focus and exposure at a point of the upright picture (0…1 from top left).
+    case focus(x: Double, y: Double)
+    case lock(Bool)
+    case exposureBias(Float)
+    case mode(CaptureMode)
+    case flash(FlashMode)
+    case timer(Int)
+    case burst(Bool)
+    case livePhoto(Bool)
+    case raw(Bool)
+    /// nil = automatic.
+    case iso(Float?)
+    case shutterSpeed(Double?)
+    case whiteBalance(Float?)
+    case manualFocus(Float?)
+    case allAuto
+    case timelapseInterval(Double)
+    case overlays(OverlaySet)
+    case keyFrame
+}
+
+/// Which picture checks the camera should work out and send.
+public struct OverlaySet: Codable, Equatable, Sendable {
+    public var histogram: Bool
+    public var zebra: Bool
+    public var peaking: Bool
+    public init(histogram: Bool = true, zebra: Bool = true, peaking: Bool = false) {
+        self.histogram = histogram; self.zebra = zebra; self.peaking = peaking
+    }
+    public var any: Bool { histogram || zebra || peaking }
+}
+
+/// One lens button.
+public struct Lens: Codable, Equatable, Sendable, Hashable {
+    /// The number on the button: 0.5, 1, 2, 5.
+    public var factor: Double
+    public init(factor: Double) { self.factor = factor }
+    public var label: String { LensRules.label(factor) }
+}
+
+/// The pro values. Each has its own "automatic" switch.
+public struct ManualState: Codable, Equatable, Sendable {
+    public var isoAuto = true
+    public var iso: Float = 100
+    public var isoRange: ClosedRange<Float> = 32...3200
+    public var shutterAuto = true
+    public var shutter: Double = 1.0 / 125
+    public var shutterRange: ClosedRange<Double> = (1.0 / 8000)...1.0
+    public var whiteBalanceAuto = true
+    public var kelvin: Float = 5500
+    public var focusAuto = true
+    /// 0 = closest, 1 = far away.
+    public var lensPosition: Float = 0.5
+    public init() {}
+    public var allAuto: Bool { isoAuto && shutterAuto && whiteBalanceAuto && focusAuto }
+}
+
+public struct TimelapseState: Codable, Equatable, Sendable {
+    public var interval: Double = 5
+    public var running = false
+    public var taken = 0
+    public var nextIn: Int? = nil
+    public init() {}
+}
+
+/// Everything the remote shows about the camera. Sent by the iPhone whenever something changes.
+public struct CameraState: Codable, Equatable, Sendable {
+    public var deviceName = "iPhone"
+    public var lenses: [Lens] = [Lens(factor: 1), Lens(factor: 2)]
+    public var zoom: Double = 1
+    public var minZoom: Double = 1
+    public var maxZoom: Double = 10
+    public var mode: CaptureMode = .photo
+    public var flash: FlashMode = .off
+    public var flashAvailable = true
+    public var timer = 0
+    public var burst = false
+    public var livePhoto = false
+    public var livePhotoAvailable = false
+    public var raw = false
+    public var rawAvailable = false
+    public var exposureBias: Float = 0
+    public var biasRange: ClosedRange<Float> = -3...3
+    public var locked = false
+    public var manual = ManualState()
+    public var recording = false
+    public var recordingSeconds = 0
+    public var countdown: Int? = nil
+    public var timelapse = TimelapseState()
+    /// 0…100, nil when unknown.
+    public var battery: Int? = nil
+    public var charging = false
+    public var heat: Heat = .normal
+    /// Degrees the iPhone leans away from straight; nil when unknown.
+    public var tilt: Double? = nil
+    public var photosTaken = 0
+    /// Width ÷ height of the live picture.
+    public var aspect: Double = 3.0 / 4.0
+    public init() {}
+}

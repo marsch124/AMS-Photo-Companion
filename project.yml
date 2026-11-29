@@ -1,0 +1,92 @@
+# XcodeGen spec — run `xcodegen generate`, then open AMSPhotoCompanion.xcodeproj (the .xcodeproj is not in git).
+# ONE app for iPhone, iPad and Mac: the iPhone is the camera, the iPad or Mac shows the live picture and steers it.
+# The rules live in Core/ (PhotoCore, tested with `swift test --package-path Core`), the screens in App/.
+name: AMSPhotoCompanion
+options:
+  bundleIdPrefix: com.schabbauer
+  deploymentTarget:
+    iOS: "26.0"
+    macOS: "26.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    DEVELOPMENT_TEAM: D24ENP83QQ
+    CODE_SIGN_STYLE: Automatic
+    SWIFT_VERSION: "5.0"
+    # The version lives here only; the Info.plist reads it from these two.
+    MARKETING_VERSION: "0.1"
+    CURRENT_PROJECT_VERSION: "1"
+packages:
+  PhotoCore:
+    path: Core
+targets:
+  AMSPhotoCompanion:
+    type: application
+    supportedDestinations: [iOS, macOS]
+    sources:
+      - path: App/Sources
+      - path: App/Resources
+    dependencies:
+      - package: PhotoCore
+    entitlements:
+      path: App/Config/AMSPhotoCompanion.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.network.client: true
+        com.apple.security.network.server: true
+        com.apple.security.personal-information.photos-library: true
+    settings:
+      base:
+        PRODUCT_NAME: AMSPhotoCompanion
+        # Martin's app identity in App Store Connect — never change it.
+        PRODUCT_BUNDLE_IDENTIFIER: com.schabbauer.AMSPhotoCompanion
+        # iPhone AND iPad. iPad means all four orientations (upload error 90474).
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        INFOPLIST_FILE: App/Config/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        ENABLE_HARDENED_RUNTIME: YES
+    info:
+      path: App/Config/Info.plist
+      properties:
+        # "Companion" alone is one of Apple's own names (upload refusal 90129) — the name under the icon is "AMS Photo".
+        CFBundleDisplayName: AMS Photo
+        CFBundleName: AMS Photo Companion
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleIconName: AppIcon
+        # A Mac category — a wrong one makes the Mac TestFlight install fail.
+        LSApplicationCategoryType: public.app-category.photography
+        ITSAppUsesNonExemptEncryption: false
+        NSCameraUsageDescription: The iPhone's camera takes the pictures you steer from your iPad or Mac.
+        NSMicrophoneUsageDescription: The microphone records the sound of your videos.
+        NSPhotoLibraryAddUsageDescription: Your photos and videos are saved in Photos.
+        NSPhotoLibraryUsageDescription: Your photos and videos are saved in Photos.
+        NSLocalNetworkUsageDescription: Your iPhone and your iPad or Mac link directly to share the live picture and the controls.
+        NSBonjourServices: [_amsphoto._tcp]
+        UIApplicationSupportsIndirectInputEvents: true
+        UILaunchScreen:
+          UIColorName: ""
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+  AMSPhotoCompanionUITests:
+    type: bundle.ui-testing
+    supportedDestinations: [iOS, macOS]
+    sources:
+      - path: UITests
+    dependencies:
+      - target: AMSPhotoCompanion
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.schabbauer.AMSPhotoCompanionUITests
+        TEST_TARGET_NAME: AMSPhotoCompanion
+schemes:
+  AMSPhotoCompanion:
+    build:
+      targets:
+        AMSPhotoCompanion: all
+    test:
+      targets:
+        - AMSPhotoCompanionUITests

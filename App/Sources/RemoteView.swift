@@ -1,0 +1,540 @@
+import PhotoCore
+import SwiftUI
+
+/// The iPad/Mac screen: the live picture on the left, the controls in a column on the right.
+struct RemoteView: View {
+    @Bindable var model: RemoteModel
+    @State private var showPro = false
+    @State private var showPhotos = false
+    @State private var showSettings = false
+
+    var body: some View {
+        Group {
+            if model.connected {
+                live
+            } else {
+                LookingView(model: model, showSettings: $showSettings)
+            }
+        }
+        .sheet(isPresented: $showSettings) { SettingsView(remote: model) }
+        .sheet(isPresented: $showPhotos) { PhotosPage(model: model) }
+        .onAppear {
+            guard model.demo else { return }
+            let args = ProcessInfo.processInfo.arguments
+            showPro = args.contains("-demoPro")
+            showPhotos = args.contains("-demoPhotos")
+            showSettings = args.contains("-demoSettings")
+        }
+    }
+
+    private var live: some View {
+        HStack(spacing: 0) {
+            VStack(spacing: 0) {
+                LivePicture(model: model)
+                BottomBar(model: model)
+            }
+            .overlay(alignment: .trailing) {
+                if showPro {
+                    ProPanel(model: model, shown: $showPro)
+                        .transition(.move(edge: .trailing))
+                }
+            }
+            SideColumn(model: model, showPro: $showPro, showPhotos: $showPhotos, showSettings: $showSettings)
+        }
+        .background(Color.black)
+        .animation(.snappy(duration: 0.25), value: showPro)
+        .preferredColorScheme(.dark)
+    }
+}
+
+// MARK: the live picture with its helpers
+
+struct LivePicture: View {
+    @Bindable var model: RemoteModel
+    @State private var focusAt: CGPoint?
+    @State private var zoomStart: Double?
+
+    var body: some View {
+        GeometryReader { geo in
+            let rect = fitted(model.videoSize, in: geo.size)
+            ZStack(alignment: .topLeading) {
+                Color.black
+                Group {
+                    if model.demo { DemoScene() } else { StreamView(display: model.display) }
+                }
+                .frame(width: rect.width, height: rect.height)
+                .offset(x: rect.minX, y: rect.minY)
+                .accessibilityIdentifier("livePicture")
+
+                HelperLayer(model: model)
+                    .frame(width: rect.width, height: rect.height)
+                    .offset(x: rect.minX, y: rect.minY)
+                    .allowsHitTesting(false)
+
+                if let p = focusAt {
+                    RoundedRectangle(cornerRadius: 3).stroke(Theme.lens, lineWidth: 1.5)
+                        .frame(width: 70, height: 70)
+                        .position(p)
+                        .allowsHitTesting(false)
+                }
+                statusPills.padding(10)
+            }
+            .contentShape(Rectangle())
+            .onTapGesture { p in tap(p, in: rect) }
+            .onLongPressGesture(minimumDuration: 0.6) { model.send(.lock(!model.state.locked)) }
+            .gesture(MagnifyGesture()
+                .onChanged { v in
+                    if zoomStart == nil { zoomStart = model.state.zoom }
+                    let z = LensRules.clamp((zoomStart ?? 1) * v.magnification, min: model.state.minZoom, max: model.state.maxZoom)
+                    model.state.zoom = z
+                    model.send(.setZoom(z))
+                }
+                .onEnded { _ in zoomStart = nil })
+            .overlay { middle }
+            .overlay(alignment: .bottom) {
+                if let n = model.note { Pill(text: n).padding(.bottom, 12).transition(.opacity) }
+            }
+        }
+        .clipped()
+    }
+
+    private func tap(_ p: CGPoint, in rect: CGRect) {
+        guard rect.contains(p) else { return }
+        focusAt = p
+        model.send(.focus(x: (p.x - rect.minX) / rect.width, y: (p.y - rect.minY) / rect.height))
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { if focusAt == p { focusAt = nil } }
+    }
+
+    private var statusPills: some View {
+        let s = model.state
+        return HStack(spacing: 6) {
+            if let b = s.battery {
+                Pill(text: b < 20 && !s.charging ? "Battery low" : "iPhone \(b)%",
+                     symbol: s.charging ? "battery.100percent.bolt" : b < 20 ? "battery.25percent" : "battery.75percent")
+                    .accessibilityIdentifier("batteryPill")
+            }
+            if s.heat != .normal { Pill(text: s.heat.title, symbol: "thermometer.medium") }
+            if s.locked { Pill(text: "Locked", symbol: "lock.fill", tint: Theme.lens) }
+            if s.recording { Pill(text: "Recording \(ShootRules.clock(s.recordingSeconds))", symbol: "record.circle", tint: Theme.record) }
+            if s.timelapse.running {
+                Pill(text: "Time-lapse · \(s.timelapse.taken) taken" + (s.timelapse.nextIn.map { " · next in \($0) s" } ?? ""),
+                     symbol: "timelapse", tint: Theme.timer)
+            }
+        }
+    }
+
+    @ViewBuilder private var middle: some View {
+        if let c = model.state.countdown {
+            Text("\(c)")
+                .font(.system(size: 120, weight: .bold, design: .rounded))
+                .foregroundStyle(Theme.timer)
+                .shadow(radius: 8)
+                .allowsHitTesting(false)
+                .accessibilityIdentifier("countdown")
+        }
+    }
+}
+
+/// Fits a picture of `size` into `box`, centred.
+func fitted(_ size: CGSize, in box: CGSize) -> CGRect {
+    guard size.width > 0, size.height > 0, box.width > 0, box.height > 0 else { return CGRect(origin: .zero, size: box) }
+    let s = min(box.width / size.width, box.height / size.height)
+    let w = size.width * s, h = size.height * s
+    return CGRect(x: (box.width - w) / 2, y: (box.height - h) / 2, width: w, height: h)
+}
+
+struct HelperLayer: View {
+    let model: RemoteModel
+
+    var body: some View {
+        let h = model.helpers
+        ZStack {
+            if let o = model.overlay {
+                if h.zebra, let img = MaskImage.make(o.zebra, width: o.width, height: o.height, stripes: true, colour: Theme.bright) {
+                    Image(decorative: img, scale: 1).resizable().interpolation(.none)
+                }
+                if h.peaking, let img = MaskImage.make(o.peaking, width: o.width, height: o.height, stripes: false, colour: Theme.sharp) {
+                    Image(decorative: img, scale: 1).resizable().interpolation(.none)
+                }
+            }
+            if h.grid { GridLines() }
+            if h.level, let t = model.state.tilt { LevelLine(tilt: t) }
+            if h.histogram, let bars = model.overlay?.histogram, !bars.isEmpty {
+                HistogramView(bars: bars)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+                    .padding(10)
+            }
+        }
+    }
+}
+
+struct GridLines: View {
+    var body: some View {
+        Canvas { ctx, size in
+            var p = Path()
+            for i in 1...2 {
+                let x = size.width * CGFloat(i) / 3, y = size.height * CGFloat(i) / 3
+                p.move(to: CGPoint(x: x, y: 0)); p.addLine(to: CGPoint(x: x, y: size.height))
+                p.move(to: CGPoint(x: 0, y: y)); p.addLine(to: CGPoint(x: size.width, y: y))
+            }
+            ctx.stroke(p, with: .color(.white.opacity(0.45)), lineWidth: 0.7)
+        }
+        .accessibilityIdentifier("gridLines")
+    }
+}
+
+struct LevelLine: View {
+    let tilt: Double
+    var body: some View {
+        let straight = LevelRules.isLevel(tilt)
+        let colour: Color = straight ? Theme.level : .white
+        VStack(spacing: 6) {
+            Capsule().fill(colour).frame(width: 160, height: straight ? 3 : 2)
+                .rotationEffect(.degrees(-tilt))
+            Text(straight ? "Straight" : String(format: "%.1f°", abs(tilt)))
+                .font(.caption.weight(.semibold)).foregroundStyle(colour)
+                .padding(.horizontal, 6).padding(.vertical, 2)
+                .background(.black.opacity(0.45), in: Capsule())
+        }
+        .accessibilityIdentifier("levelLine")
+    }
+}
+
+struct HistogramView: View {
+    let bars: [UInt8]
+    var body: some View {
+        Canvas { ctx, size in
+            let w = size.width / CGFloat(bars.count)
+            var p = Path()
+            for (i, b) in bars.enumerated() {
+                let h = size.height * CGFloat(b) / 255
+                p.addRect(CGRect(x: CGFloat(i) * w, y: size.height - h, width: max(w - 0.5, 0.5), height: h))
+            }
+            ctx.fill(p, with: .color(.white.opacity(0.85)))
+        }
+        .frame(width: 128, height: 52)
+        .padding(5)
+        .background(.black.opacity(0.55), in: RoundedRectangle(cornerRadius: 6))
+        .accessibilityIdentifier("histogram")
+    }
+}
+
+/// Turns a 1-bit mask into a coloured picture (stripes for too bright, solid points for sharp).
+enum MaskImage {
+    static func make(_ mask: [UInt8], width w: Int, height h: Int, stripes: Bool, colour: Color) -> CGImage? {
+        guard !mask.isEmpty, w > 0, h > 0 else { return nil }
+        #if os(iOS)
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        UIColor(colour).getRed(&r, green: &g, blue: &b, alpha: &a)
+        #else
+        let c = NSColor(colour).usingColorSpace(.sRGB) ?? .systemPink
+        let r = c.redComponent, g = c.greenComponent, b = c.blueComponent
+        #endif
+        var px = [UInt8](repeating: 0, count: w * h * 4)
+        for i in 0..<(w * h) where OverlayFrame.bit(mask, i) {
+            if stripes && ((i % w) + (i / w)) % 4 >= 2 { continue }
+            px[i * 4] = UInt8(r * 255); px[i * 4 + 1] = UInt8(g * 255); px[i * 4 + 2] = UInt8(b * 255); px[i * 4 + 3] = 255
+        }
+        guard let provider = CGDataProvider(data: Data(px) as CFData) else { return nil }
+        return CGImage(width: w, height: h, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: w * 4,
+                       space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.last.rawValue),
+                       provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent)
+    }
+}
+
+// MARK: under the picture: lenses, zoom, brighter/darker
+
+struct BottomBar: View {
+    @Bindable var model: RemoteModel
+
+    var body: some View {
+        let s = model.state
+        HStack(spacing: 14) {
+            HStack(spacing: 6) {
+                let chosen = LensRules.selected(zoom: s.zoom, in: s.lenses)
+                ForEach(s.lenses, id: \.self) { lens in
+                    let on = lens == chosen
+                    Button { model.send(.setZoom(lens.factor)) } label: {
+                        Text(LensRules.label(on ? s.zoom : lens.factor, selected: on))
+                            .font(.footnote.weight(.semibold).monospacedDigit())
+                            .foregroundStyle(on ? Theme.lens : .white)
+                            .frame(width: 38, height: 38)
+                            .background(.white.opacity(0.14), in: Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("lens-\(lens.label)")
+                }
+            }
+            HStack(spacing: 6) {
+                Image(systemName: "plus.magnifyingglass").foregroundStyle(Theme.lens)
+                Slider(value: Binding(get: { log(s.zoom) }, set: { v in
+                    let z = exp(v); model.state.zoom = z; model.send(.setZoom(z))
+                }), in: log(s.minZoom)...log(max(s.maxZoom, s.minZoom + 0.1)))
+                .tint(Theme.lens)
+                .accessibilityIdentifier("zoomSlider")
+            }
+            .frame(maxWidth: 220)
+            HStack(spacing: 6) {
+                Image(systemName: "sun.max")
+                Slider(value: Binding(get: { Double(s.exposureBias) }, set: { v in
+                    let b = Float((v * 3).rounded() / 3); model.state.exposureBias = b; model.send(.exposureBias(b))
+                }), in: Double(s.biasRange.lowerBound)...Double(s.biasRange.upperBound))
+                .tint(.white)
+                Text(ProRules.biasText(s.exposureBias)).font(.footnote.monospacedDigit()).frame(width: 34)
+            }
+            .frame(maxWidth: 260)
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel("Brighter / darker")
+            .accessibilityIdentifier("brightnessSlider")
+        }
+        .foregroundStyle(.white)
+        .padding(.horizontal, 12).padding(.vertical, 8)
+        .frame(maxWidth: .infinity)
+        .background(Color(white: 0.07))
+    }
+}
+
+// MARK: the right column
+
+struct SideColumn: View {
+    @Bindable var model: RemoteModel
+    @Binding var showPro: Bool
+    @Binding var showPhotos: Bool
+    @Binding var showSettings: Bool
+
+    var body: some View {
+        let s = model.state
+        VStack(spacing: 10) {
+            ColumnButton(symbol: "gearshape", word: "Settings") { showSettings = true }
+                .accessibilityIdentifier("settingsButton")
+            Divider().overlay(.white.opacity(0.2))
+            Menu {
+                Picker("Flash", selection: Binding(get: { s.flash }, set: { model.send(.flash($0)) })) {
+                    ForEach(FlashMode.allCases, id: \.self) { Text($0.title).tag($0) }
+                }
+            } label: {
+                ColumnLabel(symbol: s.flash == .off ? "bolt.slash" : "bolt.fill",
+                            word: s.flash == .off ? "Flash" : s.flash == .auto ? "Auto" : "On",
+                            tint: s.flash == .off ? .white : Theme.flash)
+            }
+            .disabled(!s.flashAvailable)
+            .accessibilityIdentifier("flashButton")
+            Menu {
+                Picker("Timer", selection: Binding(get: { s.timer }, set: { model.send(.timer($0)) })) {
+                    ForEach(ShootRules.timers, id: \.self) { Text(ShootRules.timerText($0)).tag($0) }
+                }
+            } label: {
+                ColumnLabel(symbol: "timer", word: s.timer == 0 ? "Timer" : "\(s.timer) s", tint: s.timer == 0 ? .white : Theme.timer)
+            }
+            .accessibilityIdentifier("timerButton")
+            if s.mode == .photo {
+                ColumnButton(symbol: "square.stack.3d.up", word: "Burst", tint: s.burst ? Theme.lens : .white) { model.send(.burst(!s.burst)) }
+                    .accessibilityIdentifier("burstButton")
+                if s.livePhotoAvailable {
+                    ColumnButton(symbol: s.livePhoto ? "livephoto" : "livephoto.slash", word: "Live", tint: s.livePhoto ? Theme.lens : .white) {
+                        model.send(.livePhoto(!s.livePhoto))
+                    }
+                    .accessibilityIdentifier("liveButton")
+                }
+            }
+            if s.mode == .timelapse {
+                Menu {
+                    Picker("Time-lapse", selection: Binding(get: { s.timelapse.interval }, set: { model.send(.timelapseInterval($0)) })) {
+                        ForEach(ShootRules.timelapseIntervals, id: \.self) { Text(ShootRules.intervalText($0)).tag($0) }
+                    }
+                } label: {
+                    ColumnLabel(symbol: "timelapse", word: ShootRules.intervalText(s.timelapse.interval).replacingOccurrences(of: "every ", with: ""),
+                                tint: Theme.timer)
+                }
+                .disabled(s.timelapse.running)
+                .accessibilityIdentifier("intervalButton")
+            }
+            HelpersMenu(model: model)
+            Spacer(minLength: 4)
+            ShutterButton(state: s) { model.send(.shutter) }
+            ModeSwitch(mode: s.mode, locked: s.recording || s.timelapse.running) { model.send(.mode($0)) }
+            Spacer(minLength: 4)
+            Button { showPro.toggle() } label: {
+                Text("Pro")
+                    .font(.subheadline.weight(.bold))
+                    .foregroundStyle(.white)
+                    .frame(width: 56, height: 30)
+                    .background(Theme.pro, in: Capsule())
+                    .overlay(alignment: .topTrailing) {
+                        if !s.manual.allAuto || s.raw {
+                            Circle().fill(.white).frame(width: 9, height: 9).overlay(Circle().fill(Theme.pro).padding(2)).offset(x: 3, y: -3)
+                                .accessibilityIdentifier("proDot")
+                        }
+                    }
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("proButton")
+            Button { showPhotos = true } label: {
+                VStack(spacing: 3) {
+                    LastPhoto(model: model)
+                    Text("Photos").font(.caption2)
+                }
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("photosButton")
+        }
+        .foregroundStyle(.white)
+        .padding(.vertical, 12)
+        .frame(width: 92)
+        .background(Color(white: 0.07))
+    }
+}
+
+struct ColumnLabel: View {
+    let symbol: String
+    let word: String
+    var tint: Color = .white
+    var body: some View {
+        VStack(spacing: 2) {
+            Image(systemName: symbol).font(.title3).frame(height: 24)
+            Text(word).font(.caption2).lineLimit(1).minimumScaleFactor(0.7)
+        }
+        .foregroundStyle(tint)
+        .frame(width: 70)
+        .contentShape(Rectangle())
+    }
+}
+
+struct ColumnButton: View {
+    let symbol: String
+    let word: String
+    var tint: Color = .white
+    let action: () -> Void
+    var body: some View {
+        Button(action: action) { ColumnLabel(symbol: symbol, word: word, tint: tint) }.buttonStyle(.plain)
+    }
+}
+
+struct HelpersMenu: View {
+    @Bindable var model: RemoteModel
+    var body: some View {
+        Menu {
+            Toggle("Grid", isOn: $model.helpers.grid)
+            Toggle("Level", isOn: $model.helpers.level)
+            Toggle("Sharpness marks", isOn: $model.helpers.peaking)
+            Toggle("Too-bright stripes", isOn: $model.helpers.zebra)
+            Toggle("Brightness graph", isOn: $model.helpers.histogram)
+        } label: {
+            ColumnLabel(symbol: "square.grid.3x3", word: "Helpers")
+        }
+        .accessibilityIdentifier("helpersButton")
+    }
+}
+
+struct ShutterButton: View {
+    let state: CameraState
+    let action: () -> Void
+    var body: some View {
+        let running = state.recording || state.timelapse.running
+        let inner: Color = switch state.mode {
+        case .photo: .white
+        case .video: Theme.record
+        case .timelapse: Theme.timer
+        }
+        Button(action: action) {
+            ZStack {
+                Circle().stroke(.white, lineWidth: 4).frame(width: 70, height: 70)
+                if running {
+                    RoundedRectangle(cornerRadius: 6).fill(inner).frame(width: 28, height: 28)
+                } else {
+                    Circle().fill(inner).frame(width: 56, height: 56)
+                }
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(running ? "Stop" : state.mode == .photo ? "Take photo" : "Start")
+        .accessibilityIdentifier("shutterButton")
+    }
+}
+
+struct ModeSwitch: View {
+    let mode: CaptureMode
+    let locked: Bool
+    let pick: (CaptureMode) -> Void
+    var body: some View {
+        VStack(spacing: 4) {
+            ForEach(CaptureMode.allCases, id: \.self) { m in
+                Button { pick(m) } label: {
+                    Text(m.title)
+                        .font(.caption.weight(m == mode ? .bold : .regular))
+                        .foregroundStyle(m == mode ? .white : .white.opacity(0.55))
+                        .frame(width: 80, height: 22)
+                        .background(m == mode ? Color.white.opacity(0.18) : .clear, in: Capsule())
+                }
+                .buttonStyle(.plain)
+                .disabled(locked && m != mode)
+                .accessibilityIdentifier("mode-\(m.rawValue)")
+            }
+        }
+    }
+}
+
+struct LastPhoto: View {
+    let model: RemoteModel
+    var body: some View {
+        Group {
+            if let p = model.photos.first, let img = PlatformImage.load(p.url) {
+                img.resizable().scaledToFill()
+            } else if model.demo {
+                DemoScene()
+            } else {
+                Image(systemName: "photo.on.rectangle").font(.title3).frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(.white.opacity(0.1))
+            }
+        }
+        .frame(width: 50, height: 50)
+        .clipShape(RoundedRectangle(cornerRadius: 7))
+        .overlay(RoundedRectangle(cornerRadius: 7).stroke(Theme.main, lineWidth: 2))
+    }
+}
+
+// MARK: looking for the iPhone
+
+struct LookingView: View {
+    @Bindable var model: RemoteModel
+    @Binding var showSettings: Bool
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    Label("Open AMS Photo on the iPhone.", systemImage: "1.circle")
+                    Label("Keep both close, with Wi-Fi and Bluetooth on — no network needed.", systemImage: "2.circle")
+                }
+                Section("iPhones nearby") {
+                    if model.found.isEmpty {
+                        HStack(spacing: 10) {
+                            ProgressView()
+                            Text("Looking…").foregroundStyle(.secondary)
+                        }
+                    }
+                    ForEach(model.found) { f in
+                        HStack {
+                            Label(f.name, systemImage: "iphone")
+                            Spacer()
+                            if case .connecting(f.name) = model.link {
+                                ProgressView()
+                            } else {
+                                Button("Connect") { model.connect(f) }
+                                    .buttonStyle(MainButtonStyle())
+                                    .accessibilityIdentifier("connectButton")
+                            }
+                        }
+                    }
+                }
+            }
+            .navigationTitle("Looking for your iPhone…")
+            .toolbar {
+                ToolbarItem(placement: .primaryAction) {
+                    Button { showSettings = true } label: { Label("Settings", systemImage: "gearshape").labelStyle(.titleAndIcon) }
+                        .accessibilityIdentifier("settingsButton")
+                }
+            }
+        }
+    }
+}

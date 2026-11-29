@@ -1,0 +1,12 @@
+name: Tests
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+jobs:
+  rules:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rule tests (PhotoCore)
+        run: swift test --package-path Core
