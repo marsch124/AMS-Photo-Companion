@@ -19,37 +19,48 @@ final class CameraEngine: NSObject, @unchecked Sendable {
 
     @ObservationIgnored let session = AVCaptureSession()
     @ObservationIgnored let server = CameraServer()
-    @ObservationIgnored private let queue = DispatchQueue(label: "amsphoto.camera")
-    @ObservationIgnored private let frameQueue = DispatchQueue(label: "amsphoto.frames")
-    @ObservationIgnored private var device: AVCaptureDevice?
-    @ObservationIgnored private var input: AVCaptureDeviceInput?
-    @ObservationIgnored private let photoOutput = AVCapturePhotoOutput()
-    @ObservationIgnored private let videoOutput = AVCaptureVideoDataOutput()
-    @ObservationIgnored private let audioOutput = AVCaptureAudioDataOutput()
-    @ObservationIgnored private var audioInput: AVCaptureDeviceInput?
-    @ObservationIgnored private let encoder = VideoEncoder()
-    @ObservationIgnored private var rotation: AVCaptureDevice.RotationCoordinator?
-    @ObservationIgnored private var rotationWatch: NSKeyValueObservation?
-    @ObservationIgnored private var captureAngle: CGFloat = 90
-    @ObservationIgnored private var zoomMultiplier: Double = 1
-    @ObservationIgnored private var overlays = OverlaySet()
-    @ObservationIgnored private var frameCount = 0
-    @ObservationIgnored private var processors: [Int64: PhotoProcessor] = [:]
-    @ObservationIgnored private let motion = CMMotionManager()
-    @ObservationIgnored private var countdownTask: Task<Void, Never>?
-    @ObservationIgnored private var timelapseTimer: Timer?
-    @ObservationIgnored private var recordClock: Timer?
-    @ObservationIgnored private var writer: MovieWriter?
-    @ObservationIgnored private var configured = false
-    @ObservationIgnored private var lastSent: CameraState?
-    @ObservationIgnored private var hot = false
+    @ObservationIgnored let queue = DispatchQueue(label: "amsphoto.camera")
+    @ObservationIgnored let frameQueue = DispatchQueue(label: "amsphoto.frames")
+    @ObservationIgnored var device: AVCaptureDevice?
+    @ObservationIgnored var input: AVCaptureDeviceInput?
+    @ObservationIgnored let photoOutput = AVCapturePhotoOutput()
+    @ObservationIgnored let videoOutput = AVCaptureVideoDataOutput()
+    @ObservationIgnored let audioOutput = AVCaptureAudioDataOutput()
+    @ObservationIgnored var audioInput: AVCaptureDeviceInput?
+    @ObservationIgnored let encoder = VideoEncoder()
+    @ObservationIgnored var rotation: AVCaptureDevice.RotationCoordinator?
+    @ObservationIgnored var rotationWatch: NSKeyValueObservation?
+    @ObservationIgnored var captureAngle: CGFloat = 90
+    @ObservationIgnored var zoomMultiplier: Double = 1
+    @ObservationIgnored var overlays = OverlaySet()
+    @ObservationIgnored var frameCount = 0
+    @ObservationIgnored var processors: [Int64: PhotoProcessor] = [:]
+    @ObservationIgnored let motion = CMMotionManager()
+    @ObservationIgnored var countdownTask: Task<Void, Never>?
+    @ObservationIgnored var timelapseTimer: Timer?
+    @ObservationIgnored var recordClock: Timer?
+    @ObservationIgnored var writer: MovieWriter?
+    @ObservationIgnored var configured = false
+    @ObservationIgnored var lastSent: CameraState?
+    @ObservationIgnored var hot = false
     // 0.5
-    @ObservationIgnored private let cheeseListener = CheeseListener()
-    @ObservationIgnored private let handWatcher = HandWatcher()
-    @ObservationIgnored private var watchHands = false      // frame queue only
-    @ObservationIgnored private var lastPixels: CVPixelBuffer?  // frame queue only
-    @ObservationIgnored private var seriesRunning = false
-    @ObservationIgnored private var seriesShots: [Int64: SeriesShot] = [:]  // camera queue only
+    @ObservationIgnored let cheeseListener = CheeseListener()
+    @ObservationIgnored let handWatcher = HandWatcher()
+    @ObservationIgnored var watchHands = false      // frame queue only
+    @ObservationIgnored var lastPixels: CVPixelBuffer?  // frame queue only
+    @ObservationIgnored var seriesRunning = false
+    @ObservationIgnored var seriesShots: [Int64: SeriesShot] = [:]  // camera queue only
+    // 0.6
+    @ObservationIgnored var steadinessValue: Double = 1          // main
+    @ObservationIgnored var previewEvery = 1                     // frame queue
+    @ObservationIgnored var chosenFrameRate = 30                 // camera queue
+    @ObservationIgnored var stabilizeOn = false                  // camera queue
+    @ObservationIgnored var watch: MotionWatch?                  // frame queue
+    @ObservationIgnored var previousGray: [UInt8]?               // frame queue
+    @ObservationIgnored var movementPausedUntil = Date.distantPast // frame queue
+    @ObservationIgnored let follower = Follower()                // frame queue
+    @ObservationIgnored var framingOn = false                    // frame queue
+    @ObservationIgnored let framer = Framer()                    // frame queue
 
     var captureDevice: AVCaptureDevice? { device }
 
@@ -85,7 +96,7 @@ final class CameraEngine: NSObject, @unchecked Sendable {
         server.start()
     }
 
-    private func configure() {
+    func configure() {
         guard !configured else { return }
         session.beginConfiguration()
         session.sessionPreset = .photo
@@ -143,10 +154,18 @@ final class CameraEngine: NSObject, @unchecked Sendable {
             $0.cheese = false
             $0.cheeseAvailable = true
             $0.raiseHand = false
+            $0.holdStill = false
+            $0.alignShots = true
+            $0.framingGuide = false
+            $0.frameRate = 30
+            $0.frameRates = self.frameRatesAvailable(dev)
+            $0.stabilize = false
+            $0.blurAvailable = true
+            $0.binned = self.binnedList.count
         }
     }
 
-    private func setPhotoSize() {
+    func setPhotoSize() {
         guard let dev = device else { return }
         if let biggest = dev.activeFormat.supportedMaxPhotoDimensions.max(by: { $0.width * $0.height < $1.width * $1.height }) {
             photoOutput.maxPhotoDimensions = biggest
@@ -155,7 +174,7 @@ final class CameraEngine: NSObject, @unchecked Sendable {
         if photoOutput.isAppleProRAWSupported { photoOutput.isAppleProRAWEnabled = true }
     }
 
-    private func applyRotation(_ angle: CGFloat) {
+    func applyRotation(_ angle: CGFloat) {
         guard writer == nil else { return }  // never turn the picture while a video records
         captureAngle = angle
         if let c = videoOutput.connection(with: .video), c.isVideoRotationAngleSupported(angle) { c.videoRotationAngle = angle }
@@ -164,7 +183,7 @@ final class CameraEngine: NSObject, @unchecked Sendable {
 
     // MARK: device watch (battery, heat, level)
 
-    private func watchDevice() {
+    func watchDevice() {
         let nc = NotificationCenter.default
         nc.addObserver(forName: UIDevice.batteryLevelDidChangeNotification, object: nil, queue: .main) { [weak self] _ in self?.readDevice() }
         nc.addObserver(forName: UIDevice.batteryStateDidChangeNotification, object: nil, queue: .main) { [weak self] _ in self?.readDevice() }
@@ -173,14 +192,15 @@ final class CameraEngine: NSObject, @unchecked Sendable {
         if motion.isDeviceMotionAvailable {
             motion.deviceMotionUpdateInterval = 0.1
             motion.startDeviceMotionUpdates(to: .main) { [weak self] m, _ in
-                guard let self, let g = m?.gravity else { return }
+                guard let self, let m, case let g = m.gravity else { return }
+                self.motionTick(m)
                 let t = LevelRules.tilt(gravityX: g.x, gravityY: g.y).map { ($0 * 10).rounded() / 10 }
                 if t != self.state.tilt { self.state.tilt = t; self.publish() }
             }
         }
     }
 
-    private func readDevice() {
+    func readDevice() {
         let level = UIDevice.current.batteryLevel
         let st = UIDevice.current.batteryState
         let heat: Heat = switch ProcessInfo.processInfo.thermalState {
@@ -205,7 +225,7 @@ final class CameraEngine: NSObject, @unchecked Sendable {
 
     // MARK: link
 
-    private func linkChanged(_ on: Bool) {
+    func linkChanged(_ on: Bool) {
         steered = on
         if on {
             server.line?.send(.hello(Hello(deviceName: "iPhone", role: .camera)))
@@ -217,7 +237,7 @@ final class CameraEngine: NSObject, @unchecked Sendable {
         }
     }
 
-    private func received(_ kind: Wire.Kind, _ data: Data) {
+    func received(_ kind: Wire.Kind, _ data: Data) {
         guard kind == .message, let msg = Wire.decodeMessage(data) else { return }
         switch msg {
         case let .hello(h): remoteName = h.deviceName
@@ -233,11 +253,11 @@ final class CameraEngine: NSObject, @unchecked Sendable {
         server.line?.send(.state(state))
     }
 
-    private func update(_ change: @escaping (inout CameraState) -> Void) {
+    func update(_ change: @escaping (inout CameraState) -> Void) {
         DispatchQueue.main.async { change(&self.state); self.publish() }
     }
 
-    private func say(_ text: String) {
+    func say(_ text: String) {
         DispatchQueue.main.async {
             self.note = text
             self.server.line?.send(.note(text))
@@ -298,7 +318,7 @@ final class CameraEngine: NSObject, @unchecked Sendable {
         publish()
     }
 
-    private func configureDevice(_ work: @escaping (AVCaptureDevice) -> Void) {
+    func configureDevice(_ work: @escaping (AVCaptureDevice) -> Void) {
         queue.async {
             guard let d = self.device, (try? d.lockForConfiguration()) != nil else { return }
             work(d)
@@ -306,7 +326,7 @@ final class CameraEngine: NSObject, @unchecked Sendable {
         }
     }
 
-    private func setZoom(_ display: Double) {
+    func setZoom(_ display: Double) {
         let z = LensRules.clamp(display, min: state.minZoom, max: state.maxZoom)
         state.zoom = z
         let m = zoomMultiplier
@@ -316,7 +336,7 @@ final class CameraEngine: NSObject, @unchecked Sendable {
         }
     }
 
-    private func focus(x: Double, y: Double) {
+    func focus(x: Double, y: Double) {
         let p = PointRules.sensorPoint(x: x, y: y, rotation: Double(captureAngle))
         let point = CGPoint(x: p.x, y: p.y)
         state.locked = false
@@ -333,7 +353,7 @@ final class CameraEngine: NSObject, @unchecked Sendable {
         }
     }
 
-    private func lock(_ on: Bool) {
+    func lock(_ on: Bool) {
         state.locked = on
         let manual = state.manual
         configureDevice { d in
@@ -347,7 +367,7 @@ final class CameraEngine: NSObject, @unchecked Sendable {
         }
     }
 
-    private func applyExposure() {
+    func applyExposure() {
         let m = state.manual
         configureDevice { d in
             if m.isoAuto && m.shutterAuto {
@@ -363,7 +383,7 @@ final class CameraEngine: NSObject, @unchecked Sendable {
         }
     }
 
-    private func applyWhiteBalance() {
+    func applyWhiteBalance() {
         let m = state.manual
         configureDevice { d in
             if m.whiteBalanceAuto {
@@ -378,7 +398,7 @@ final class CameraEngine: NSObject, @unchecked Sendable {
         }
     }
 
-    private func applyFocus() {
+    func applyFocus() {
         let m = state.manual
         configureDevice { d in
             if m.focusAuto {
@@ -391,7 +411,7 @@ final class CameraEngine: NSObject, @unchecked Sendable {
 
     // MARK: modes
 
-    private func setMode(_ mode: CaptureMode) {
+    func setMode(_ mode: CaptureMode) {
         guard mode != state.mode, !state.recording, !state.timelapse.running else { return }
         cancelCountdown()
         state.mode = mode
@@ -410,11 +430,12 @@ final class CameraEngine: NSObject, @unchecked Sendable {
                 self.setPhotoSize()
                 self.session.commitConfiguration()
                 if let r = self.rotation { self.applyRotation(r.videoRotationAngleForHorizonLevelCapture) }
+                self.applyVideoChoices(video: mode == .video)
             }
         }
     }
 
-    private func addAudio() {
+    func addAudio() {
         guard audioInput == nil, let mic = AVCaptureDevice.default(for: .audio), let inp = try? AVCaptureDeviceInput(device: mic),
               session.canAddInput(inp) else { return }
         session.addInput(inp); audioInput = inp
@@ -422,7 +443,7 @@ final class CameraEngine: NSObject, @unchecked Sendable {
         if session.canAddOutput(audioOutput) { session.addOutput(audioOutput) }
     }
 
-    private func removeAudio() {
+    func removeAudio() {
         if let a = audioInput { session.removeInput(a); audioInput = nil }
         if session.outputs.contains(audioOutput) { session.removeOutput(audioOutput) }
     }
@@ -447,7 +468,7 @@ final class CameraEngine: NSObject, @unchecked Sendable {
         }
     }
 
-    private func afterTimer(_ seconds: Int, _ go: @escaping () -> Void) {
+    func afterTimer(_ seconds: Int, _ go: @escaping () -> Void) {
         guard seconds > 0 else { go(); return }
         countdownTask = Task { @MainActor in
             for left in stride(from: seconds, to: 0, by: -1) {
@@ -461,12 +482,12 @@ final class CameraEngine: NSObject, @unchecked Sendable {
         }
     }
 
-    private func cancelCountdown() {
+    func cancelCountdown() {
         countdownTask?.cancel(); countdownTask = nil
         if state.countdown != nil { state.countdown = nil; publish() }
     }
 
-    private func takeBurst() {
+    func takeBurst() {
         for i in 0..<ShootRules.burstCount {
             DispatchQueue.main.asyncAfter(deadline: .now() + Double(i) * 0.12) { self.takePhoto(fast: true) }
         }
@@ -495,8 +516,13 @@ final class CameraEngine: NSObject, @unchecked Sendable {
             if s.livePhoto, !fast, out.isLivePhotoCaptureEnabled {
                 settings.livePhotoMovieFileURL = FileManager.default.temporaryDirectory.appendingPathComponent("live-\(UUID().uuidString).mov")
             }
+            let blur = (s.kind ?? .normal) == .normal && !fast && !s.raw && !s.livePhoto ? s.blur : nil
+            if blur != nil, out.isDepthDataDeliveryEnabled {
+                settings.isDepthDataDeliveryEnabled = true
+                settings.embedsDepthDataInPhoto = true
+            }
             if let c = out.connection(with: .video), c.isVideoRotationAngleSupported(angle) { c.videoRotationAngle = angle }
-            let p = PhotoProcessor(shape: shape, clicked: { [weak self] in
+            let p = PhotoProcessor(shape: shape, blur: blur, clicked: { [weak self] in
                 DispatchQueue.main.async {
                     guard let self else { return }
                     self.state.clicks = (self.state.clicks ?? 0) + 1
@@ -508,10 +534,11 @@ final class CameraEngine: NSObject, @unchecked Sendable {
         }
     }
 
-    private func finished(_ p: PhotoProcessor) {
+    func finished(_ p: PhotoProcessor) {
         queue.async { self.processors[p.id] = nil }
         guard let photo = p.photo else { return }
-        p.saveToPhotos()
+        if let b = p.blurNote { say(b) }
+        p.saveToPhotos { [weak self] id in self?.remember(asset: id, as: p.fileName) }
         DispatchQueue.main.async {
             self.state.photosTaken += 1
             if self.state.timelapse.running { self.state.timelapse.taken += 1 }
@@ -523,15 +550,17 @@ final class CameraEngine: NSObject, @unchecked Sendable {
     // MARK: 0.5 — series, light cue, hands-free, white from a tap
 
     /// HDR, focus stack or night: several shots, merged on the iPhone, saved as one photo.
-    private func takeSeries(_ kind: PhotoKind) {
+    func takeSeries(_ kind: PhotoKind) {
         guard !seriesRunning, configured, let d = device else { return }
         seriesRunning = true
         let total = SeriesRules.count(kind)
         state.series = SeriesProgress(kind: kind, taken: 0, total: total)
         publish()
         let shape = state.shape, angle = captureAngle, manual = state.manual, bias = state.exposureBias
+        let align = state.alignShots ?? true, waitStill = state.holdStill ?? false
         Task.detached { [weak self] in
             guard let self else { return }
+            if waitStill { await self.waitUntilStill() }
             var shots: [CIImage] = []
             for i in 0..<total {
                 await self.prepare(kind, step: i, device: d)
@@ -540,7 +569,8 @@ final class CameraEngine: NSObject, @unchecked Sendable {
             }
             await self.restore(after: kind, manual: manual, bias: bias)
             await MainActor.run { self.state.series?.merging = true; self.publish() }
-            let merged = shots.count == total ? Fuse.merge(shots, kind: kind).flatMap(Fuse.heic) : nil
+            let lined = align && shots.count > 1 ? Fuse.align(shots) : shots
+            let merged = shots.count == total ? Fuse.merge(lined, kind: kind).flatMap(Fuse.heic) : nil
             let photo = merged.map { shape.crop($0) }
             await MainActor.run {
                 self.seriesRunning = false
@@ -549,9 +579,15 @@ final class CameraEngine: NSObject, @unchecked Sendable {
                 guard let photo else { self.say("The \(kind.title) photo could not be made — keep the iPhone still and try again"); return }
                 let f = DateFormatter(); f.dateFormat = "yyyyMMdd-HHmmss"
                 let name = "AMS-\(f.string(from: Date()))-\(kind.rawValue).heic"
+                var id: String?
                 PHPhotoLibrary.shared().performChanges({
-                    PHAssetCreationRequest.forAsset().addResource(with: .photo, data: photo, options: nil)
-                }) { ok, _ in if !ok { self.say("The photo could not be saved in Photos") } }
+                    let req = PHAssetCreationRequest.forAsset()
+                    req.addResource(with: .photo, data: photo, options: nil)
+                    id = req.placeholderForCreatedAsset?.localIdentifier
+                }) { ok, _ in
+                    if !ok { self.say("The photo could not be saved in Photos") }
+                    if ok, let id { DispatchQueue.main.async { self.remember(asset: id, as: name) } }
+                }
                 self.state.photosTaken += 1
                 self.publish()
                 self.server.line?.send(.photo, PhotoFile(name: name, data: photo).encoded())
@@ -561,7 +597,7 @@ final class CameraEngine: NSObject, @unchecked Sendable {
     }
 
     /// Sets the camera for shot `step` of the series, and waits until it is there.
-    private func prepare(_ kind: PhotoKind, step: Int, device d: AVCaptureDevice) async {
+    func prepare(_ kind: PhotoKind, step: Int, device d: AVCaptureDevice) async {
         await withCheckedContinuation { (go: CheckedContinuation<Void, Never>) in
             queue.async {
                 guard (try? d.lockForConfiguration()) != nil else { go.resume(); return }
@@ -590,9 +626,9 @@ final class CameraEngine: NSObject, @unchecked Sendable {
         try? await Task.sleep(for: .milliseconds(kind == .night && step > 0 ? 20 : 150))
     }
 
-    @ObservationIgnored private var stackPlan: [Float] = []
+    @ObservationIgnored var stackPlan: [Float] = []
 
-    private func restore(after kind: PhotoKind, manual: ManualState, bias: Float) async {
+    func restore(after kind: PhotoKind, manual: ManualState, bias: Float) async {
         await MainActor.run {
             self.state.manual = manual
             self.applyExposure(); self.applyFocus()
@@ -600,7 +636,7 @@ final class CameraEngine: NSObject, @unchecked Sendable {
         }
     }
 
-    private func captureForSeries(angle: CGFloat) async -> CIImage? {
+    func captureForSeries(angle: CGFloat) async -> CIImage? {
         await withCheckedContinuation { (go: CheckedContinuation<CIImage?, Never>) in
             queue.async {
                 let out = self.photoOutput
@@ -627,7 +663,7 @@ final class CameraEngine: NSObject, @unchecked Sendable {
     }
 
     /// The light (back torch) blinks: the "smile" cue during a countdown.
-    private func blinkLight(times: Int) {
+    func blinkLight(times: Int) {
         guard let d = device, d.hasTorch else { return }
         for i in 0..<times {
             let start = Double(i) * 0.3
@@ -644,7 +680,7 @@ final class CameraEngine: NSObject, @unchecked Sendable {
         }
     }
 
-    private func setCheese(_ on: Bool) {
+    func setCheese(_ on: Bool) {
         guard on else {
             state.cheese = false
             cheeseListener.stop()
@@ -663,13 +699,13 @@ final class CameraEngine: NSObject, @unchecked Sendable {
     }
 
     /// "Cheese" (0 s) or a raised hand (3 s): a photo, only in Photo mode and when nothing else runs.
-    private func handsFreeShot(seconds: Int) {
+    func handsFreeShot(seconds: Int) {
         guard state.mode == .photo, state.countdown == nil, !seriesRunning else { return }
         shutter(seconds: seconds)
         say(seconds == 0 ? "Heard \u{201C}cheese\u{201D}" : "Hand seen: photo in \(seconds) s")
     }
 
-    private func whiteFrom(x: Double, y: Double) {
+    func whiteFrom(x: Double, y: Double) {
         frameQueue.async {
             guard let px = self.lastPixels, let patch = WhitePatch.average(px, x: x, y: y) else { return }
             self.configureDevice { d in
@@ -688,14 +724,14 @@ final class CameraEngine: NSObject, @unchecked Sendable {
 
     // MARK: time-lapse
 
-    private func startTimelapse() {
+    func startTimelapse() {
         state.timelapse.running = true
         state.timelapse.taken = 0
         publish()
         tickTimelapse(after: 0)
     }
 
-    private func tickTimelapse(after seconds: Int) {
+    func tickTimelapse(after seconds: Int) {
         guard state.timelapse.running else { return }
         if seconds <= 0 {
             takePhoto(fast: false)
@@ -710,7 +746,7 @@ final class CameraEngine: NSObject, @unchecked Sendable {
         }
     }
 
-    private func stopTimelapse() {
+    func stopTimelapse() {
         timelapseTimer?.invalidate(); timelapseTimer = nil
         let n = state.timelapse.taken
         state.timelapse.running = false
@@ -721,12 +757,14 @@ final class CameraEngine: NSObject, @unchecked Sendable {
 
     // MARK: video
 
-    private func startRecording() {
+    func startRecording() {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("video-\(UUID().uuidString).mov")
         queue.async {
+            let slow = FrameRateRules.slowFactor(self.chosenFrameRate)
             guard let w = MovieWriter(url: url,
                                       video: self.videoOutput.recommendedVideoSettingsForAssetWriter(writingTo: .mov),
-                                      audio: self.audioInput == nil ? nil : self.audioOutput.recommendedAudioSettingsForAssetWriter(writingTo: .mov))
+                                      audio: self.audioInput == nil || slow > 1 ? nil : self.audioOutput.recommendedAudioSettingsForAssetWriter(writingTo: .mov),
+                                      slow: slow)
             else { self.say("The video could not start"); return }
             self.frameQueue.async { self.writer = w }
             DispatchQueue.main.async {
@@ -740,7 +778,7 @@ final class CameraEngine: NSObject, @unchecked Sendable {
         }
     }
 
-    private func stopRecording() {
+    func stopRecording() {
         recordClock?.invalidate(); recordClock = nil
         let seconds = state.recordingSeconds
         state.recording = false
@@ -772,8 +810,11 @@ extension CameraEngine: AVCaptureVideoDataOutputSampleBufferDelegate, AVCaptureA
         writer?.append(video: sample)
         guard let pixels = CMSampleBufferGetImageBuffer(sample) else { return }
         frameCount += 1
+        // Slow motion: the live picture and the checks still see about 30 frames a second.
+        if previewEvery > 1 && frameCount % previewEvery != 0 { return }
         lastPixels = pixels
         if watchHands, frameCount % 6 == 3 { handWatcher.look(at: pixels) }
+        look06(at: pixels)
         guard let line = server.line else { return }
         // Hot iPhone: every other frame only.
         if hot && frameCount % 2 == 1 { return }
@@ -813,12 +854,16 @@ final class PhotoProcessor: NSObject, AVCapturePhotoCaptureDelegate, @unchecked 
     private let done: (PhotoProcessor) -> Void
     private let clicked: () -> Void
     private let shape: AspectRatio
+    private let blur: Double?
+    /// Set when blur was asked for but could not be done.
+    private(set) var blurNote: String?
     let fileName: String
 
-    init(shape: AspectRatio, clicked: @escaping () -> Void, done: @escaping (PhotoProcessor) -> Void) {
+    init(shape: AspectRatio, blur: Double? = nil, clicked: @escaping () -> Void, done: @escaping (PhotoProcessor) -> Void) {
         self.done = done
         self.clicked = clicked
         self.shape = shape
+        self.blur = blur
         let f = DateFormatter(); f.dateFormat = "yyyyMMdd-HHmmss-SSS"
         fileName = "AMS-\(f.string(from: Date())).heic"
     }
@@ -835,7 +880,13 @@ final class PhotoProcessor: NSObject, AVCapturePhotoCaptureDelegate, @unchecked 
     func photoOutput(_ output: AVCapturePhotoOutput, didFinishProcessingPhoto photo: AVCapturePhoto, error: Error?) {
         guard error == nil, let data = photo.fileDataRepresentation() else { return }
         // The normal copy is cut to the chosen shape; RAW stays the full picture.
-        if photo.isRawPhoto { raw = data } else { self.photo = shape.crop(data) }
+        if photo.isRawPhoto { raw = data; return }
+        var shot = data
+        if let blur {
+            if let b = BackgroundBlur.apply(data, strength: blur) { shot = b }
+            else { blurNote = "No depth or person found — saved without blur" }
+        }
+        self.photo = shape.crop(shot)
     }
 
     func photoOutput(_ output: AVCapturePhotoOutput, didFinishProcessingLivePhotoToMovieFileAt url: URL, duration: CMTime,
@@ -849,18 +900,20 @@ final class PhotoProcessor: NSObject, AVCapturePhotoCaptureDelegate, @unchecked 
         done(self)
     }
 
-    func saveToPhotos() {
+    func saveToPhotos(saved: @escaping (String) -> Void = { _ in }) {
         guard let photo else { return }
         let raw = self.raw, live = liveURL
+        var id: String?
         PHPhotoLibrary.shared().performChanges({
             let req = PHAssetCreationRequest.forAsset()
+            id = req.placeholderForCreatedAsset?.localIdentifier
             req.addResource(with: .photo, data: photo, options: nil)
             if let raw, raw != photo { req.addResource(with: .alternatePhoto, data: raw, options: nil) }
             if let live {
                 let o = PHAssetResourceCreationOptions(); o.shouldMoveFile = true
                 req.addResource(with: .pairedVideo, fileURL: live, options: o)
             }
-        }, completionHandler: nil)
+        }) { ok, _ in if ok, let id { DispatchQueue.main.async { saved(id) } } }
     }
 }
 
@@ -870,9 +923,12 @@ final class MovieWriter: @unchecked Sendable {
     private let videoIn: AVAssetWriterInput
     private let audioIn: AVAssetWriterInput?
     private var started = false
+    private var start = CMTime.zero
+    private let slow: Int
     let url: URL
 
-    init?(url: URL, video: [String: Any]?, audio: [String: Any]?) {
+    init?(url: URL, video: [String: Any]?, audio: [String: Any]?, slow: Int = 1) {
+        self.slow = slow
         guard let w = try? AVAssetWriter(outputURL: url, fileType: .mov) else { return nil }
         self.url = url
         writer = w
@@ -890,10 +946,23 @@ final class MovieWriter: @unchecked Sendable {
     func append(video sample: CMSampleBuffer) {
         if !started {
             guard writer.startWriting() else { return }
-            writer.startSession(atSourceTime: CMSampleBufferGetPresentationTimeStamp(sample))
+            start = CMSampleBufferGetPresentationTimeStamp(sample)
+            writer.startSession(atSourceTime: start)
             started = true
         }
-        if videoIn.isReadyForMoreMediaData { videoIn.append(sample) }
+        guard videoIn.isReadyForMoreMediaData else { return }
+        if slow > 1, let stretched = stretch(sample) { videoIn.append(stretched) } else { videoIn.append(sample) }
+    }
+
+    /// Slow motion: each frame's time is stretched from the start, so 240 frames a second play over 8 seconds.
+    private func stretch(_ sample: CMSampleBuffer) -> CMSampleBuffer? {
+        let pts = CMSampleBufferGetPresentationTimeStamp(sample)
+        let newPTS = CMTimeAdd(start, CMTimeMultiply(CMTimeSubtract(pts, start), multiplier: Int32(slow)))
+        var timing = CMSampleTimingInfo(duration: .invalid, presentationTimeStamp: newPTS, decodeTimeStamp: .invalid)
+        var out: CMSampleBuffer?
+        CMSampleBufferCreateCopyWithNewTiming(allocator: nil, sampleBuffer: sample, sampleTimingEntryCount: 1,
+                                              sampleTimingArray: &timing, sampleBufferOut: &out)
+        return out
     }
 
     func append(audio sample: CMSampleBuffer) {

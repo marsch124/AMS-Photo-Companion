@@ -145,6 +145,63 @@ Slides in from the right; "Done" closes it; every change applies at once. Each v
 - The iPhone averages the colour of the tapped patch and sets new white balance gains that make it grey (`WhiteRules.gains`): the smallest gain is 1, none above the camera's maximum gain; nothing happens when the patch is too dark (any channel at or under 0.04).
 - White balance then shows as set by hand (purple dot on Pro); its Auto switch puts it back.
 
+### 3.6m Hold-still meter (0.6)
+- Switch "Wait until still" (`Command.holdStill(Bool)`), in the Kind menu, on at first. Camera state: `holdStill`, `steadiness`, `waitingForStill`.
+- The meter reads the gyroscope: turning speed (length of the rotation vector, radians per second) at or above `StillRules.shaky` = 0.35 reads 0; no turning reads 1; in between it is 1 - speed / 0.35 (`StillRules.steadiness`).
+- Smoothed: the new reading counts 0.25, the old value 0.75 (`StillRules.smoothed`), so one jolt does not jump the meter.
+- Word under the meter: Still at 0.8 or more (`stillEnough`), Nearly still from 0.5, otherwise Moving (`StillRules.word`).
+- HDR, Focus stack and Night wait until the meter reads at least 0.8, at most `longestWait` = 3 s; then they go ahead anyway. While waiting the pill says "Hold still…" (`waitingForStill`).
+- Shown on the iPad/Mac and on the iPhone. Meaning of the mark: the steadiness meter (Signs).
+
+### 3.6n Handheld merges (0.6)
+- Switch "Line up shots (no stand)" (`Command.alignShots(Bool)`), on at first; camera state `alignShots`.
+- Before merging, the iPhone lines each shot of a series up with the first one, so HDR, Focus stack and Night work held in the hand. Before 0.6 a stand was needed.
+- Off = the shots are merged as taken (the 0.5 behaviour, for a stand).
+
+### 3.6o Movement shutter (0.6)
+- On the iPad/Mac the live picture takes a drag: "Drag a box where something will move". The box (`Box`, 0...1 from top left of the upright picture, at least 5 % wide and high, kept inside the picture) is sent as `Command.motionWatch(MotionWatch?)`; nil stops watching. Camera state `motionWatch`.
+- Sensitivity (`MotionWatch.sensitivity`, normal = 2): 1 "Big movement", 2 "Normal", 3 "Smallest movement" (`MotionRules.title`).
+- The iPhone compares two small grey pictures of the box. A pixel counts as changed when its brightness moves by more than `pixelStep` = 28 (of 255). The photo is taken when the changed share of the box reaches 12 % (Big), 5 % (Normal) or 2 % (Smallest) (`MotionRules.share`).
+- After each shot, movement is ignored for `pause` = 3 s. A Stop button ends the watch.
+- The box is drawn dashed in indigo on the live picture (iPad/Mac and iPhone). Photo mode only.
+
+### 3.6p Follow focus (0.6)
+- Button "Follow", then "Tap what focus should follow". The tap point (0...1, upright picture) is sent as `Command.track(x:y:)`; `Command.stopTracking` ("Stop following") ends it.
+- The iPhone keeps focus and brightness on the tapped person or animal while it moves. Camera state `tracking` holds the followed box, or nil.
+- Drawn as a white solid box on the live picture.
+
+### 3.6q Framing guide (0.6)
+- Switch "Say where to stand" (`Command.framingGuide(Bool)`). The iPhone looks for faces and speaks the hint out loud; the same words show in a pill on the iPad/Mac (camera state `framingGuide`, `framing` = `FramingHint`: people, text, allIn).
+- Rules (`FramingRules.hint`), boxes in the upright picture as seen from the iPhone (not mirrored): the nearest edge margin is `margin` = 6 %.
+  - Nobody: "Nobody in the picture".
+  - Faces at both edges: "Step back". Faces at the picture's left edge: "Step left". At the right edge: "Step right" (left and right are the people's own sides when they face the iPhone).
+  - A face at the top edge: "Lower the iPhone or step back".
+  - Group narrower than half of `smallest` (25 % of the width) and the biggest face under 6 % wide: "Come closer".
+  - Otherwise "You're in" (1 person) or "All 2 in" (n people). The pill is green when `allIn`.
+
+### 3.6r Ghost (0.6)
+- On the iPad/Mac, in Photos: pick an earlier photo and "Use as ghost". It shows see-through over the live picture (this device only, no command to the iPhone).
+- Slider for the strength, 35 % at first. "Ghost off" removes it. Use: repeat the same view later.
+
+### 3.6s Keep or bin (0.6)
+- A Sort screen on the iPad/Mac: one photo big, buttons Keep and Bin (swipe right = Keep, left = Bin), a count like "3 of 12".
+- Bin removes the iPad/Mac copy and sends `Command.binPhotos([file names])`. The iPhone keeps the list without doubles, order kept (`BinRules.adding`), and shows it in the state field `binned`.
+- iPhone and iPad show "N photos binned on the iPad" (`BinRules.line`; "1 photo binned on the iPad") with "Delete on iPhone" (`Command.deleteBinned`; the iPhone asks once more with Apple's own confirmation) and "Keep them" (`Command.keepBinned`: forgets the list, keeps the photos).
+- Keep leaves everything as it was.
+
+### 3.6t Video frame rate and steady video (0.6)
+- Choice in Video mode (`Command.frameRate(Int)`): 24 "Film look.", 30 "Normal video.", 60 "Smooth movement.", 120 and 240 slow motion (`FrameRateRules.all`).
+- 120 and 240 play at 30, so 4x and 8x slower (`slowFactor`), no sound. Titles "120 slow-mo", "240 slow-mo".
+- Only the rates the lens can do are offered (`FrameRateRules.available(maxRate:)`; 30 always there). Camera state `frameRate`, `frameRates`.
+- The live picture to the iPad/Mac never goes above 30 a second: every n-th frame is sent, n = rate / 30, at least 1 (`previewEvery`).
+- Switch "Steady video" (`Command.stabilize(Bool)`): the iPhone's own video stabilisation; camera state `stabilize`.
+
+### 3.6u Background blur (0.6)
+- Button "Blur" for normal photos, with a strength slider 0...1 (`Command.blur(Double?)`; nil = off; 0.5 at first, `BlurRules.standard`). Camera state `blur`, `blurAvailable`.
+- With depth (dual camera): the lens opening it imitates goes from f/8 (light) to f/1.4 (strong): 8 - strength x 6.6 (`BlurRules.aperture`).
+- Without depth: a person outline is cut out and the rest blurred with a radius of strength x width / 60 pixels, at least 2 (`BlurRules.radius`). Only people blur then.
+- Off for HDR, Focus stack, Night and video.
+
 ### 3.7 Photos
 - Every photo is saved in the iPhone's Photos; a full copy is sent to the iPad/Mac right away (thumbnail in the column). A short note "Saved in the iPhone's Photos" shows for a few seconds.
 - Photos page: this session's photos only; tap one to open it big; full-colour Kodak yellow "Save to Photos" (red words) and Share.
@@ -157,8 +214,8 @@ Slides in from the right; "Done" closes it; every change applies at once. Each v
 
 ## 5. Settings
 Gear with the word "Settings". Contains:
-- Version line "Version 0.5 (5)".
-- How it works (parts: Connect, The live picture, Taking pictures, Photo kinds, Hands-free, Setups, Stream Deck, Helpers, Pro, Your photos, On the iPhone, Good to know; each one picture, day and night, and a few one-sentence lines).
+- Version line "Version 0.6 (6)".
+- How it works (parts: Connect, The live picture, Taking pictures, Photo kinds, Steady shots, Background blur, Hands-free, Movement shutter, Follow focus, Say where to stand, Setups, Ghost, Stream Deck, Helpers, Pro, Video, Your photos, Keep or bin, On the iPhone, Good to know; each one picture, day and night, and a few one-sentence lines).
 - What's new (every version, newest first).
 - Signs in this app.
 - "Save every photo here too" — iPad/Mac; off at first; also saves each incoming copy to Photos on that device.
@@ -176,7 +233,8 @@ Edit pages have Cancel and Save/Done; on the Mac Escape is Cancel.
 - Red: recording a video.
 - Pink: too bright.
 - Blue: sharp.
-- Green: straight (level).
+- Green: straight (level); also the framing pill when everyone is in (0.6).
+- Indigo dashed box: the Movement shutter is watching (0.6). White solid box: Follow focus (0.6).
 - Purple: Pro / set by hand.
 Main buttons are always full colour, never grey. Works by day and by night.
 
@@ -184,6 +242,9 @@ Main buttons are always full colour, never grey. Works by day and by night.
 Lenses 1 and 2; zoom 1 (min 1, max 10); mode Photo; flash Off; timer 0; burst off; Live Photo off; RAW off; brighter/darker 0 (range −3…3); not locked; all Pro values Auto (ISO 100, shutter 1/125, 5500 K, focus 0.5 when taken by hand); time-lapse interval 5 s; battery unknown until sent; clicks (optional, shutter counter) none; heat Cool; picture aspect 3:4; picture shape 4:3.
 Commands from the remote: shutter, cancel countdown, set zoom, focus point, lock, brighter/darker, mode, flash, timer, burst, Live Photo, RAW, ISO, shutter speed, white balance, manual focus, all automatic, time-lapse interval, helpers, picture shape, timed shutter (seconds; 0.3), request key frame; 0.5: `photoKind(PhotoKind)`, `lightCue(Bool)`, `cheese(Bool)`, `raiseHand(Bool)`, `whiteAt(x, y)`.
 Camera state 0.5, all optional, so older iPhones simply lack them: `kind` (PhotoKind), `series` (SeriesProgress: kind, taken, total, merging), `lightCue`, `torchAvailable`, `cheese`, `cheeseAvailable`, `raiseHand`, `remotes` (names). A missing field means: kind Normal, no series, light cue off, no torch, cheese and hand off, one remote. iPhone and iPad/Mac must run the same version.
+
+0.6 commands: `holdStill(Bool)`, `alignShots(Bool)`, `motionWatch(MotionWatch?)`, `track(x, y)`, `stopTracking`, `framingGuide(Bool)`, `frameRate(Int)`, `stabilize(Bool)`, `blur(Double?)`, `binPhotos([String])`, `deleteBinned`, `keepBinned`.
+Camera state 0.6, all optional: `holdStill`, `steadiness`, `waitingForStill`, `alignShots`, `motionWatch`, `tracking`, `framingGuide`, `framing`, `frameRate`, `frameRates`, `stabilize`, `blur`, `blurAvailable`, `binned`. A missing field means: all off, no list. Both devices must run 0.6.
 
 ## 8. Stored where
 - Setups (0.5): iCloud key-value store, shared by the iPad and the Mac.
@@ -205,16 +266,20 @@ Camera state 0.5, all optional, so older iPhones simply lack them: `kind` (Photo
 - Night is 8 merged shots (0.5), not Apple's own Night mode; no Photographic Styles (Apple keeps them for its own Camera).
 - RAW and 48 MP only on iPhones that have them.
 - Videos stay on the iPhone.
-- Live picture is about 0.25 s behind; lowered when the iPhone is hot.
+- Live picture is about 0.25 s behind; lowered when the iPhone is hot; never above 30 a second (0.6).
+- Handheld merges (0.6) line shots up; a moving subject still blurs in a merge.
+- Slow motion (120, 240) has no sound; only people blur without depth.
+- Delete on iPhone always asks once more (Apple's own confirmation).
 
 ## 11. Tests
 - Rule tests in Core (PhotoCore): lens buttons and labels, zoom selection and clamping, shutter stops and text, ISO/Kelvin/brighter-darker/focus texts, timers and time-lapse intervals, burst count, clock text, tap point rotation, level tilt and "Straight" at < 1°, wire frames, parameter sets, video frames, photo file encoding.
 - 0.5: kinds (counts, focus stack positions, night exposure), cheese words, raised open hand, white gains, series text, wire fields.
+- 0.6: still meter and words, movement share by sensitivity, framing hints, frame rates and slow-motion factor, blur aperture and radius, bin list, wire fields.
 - One screen test that finds things by their identifier.
 - Apple's run after each push is the safety net.
 
 ## 12. Version
-0.5 (build 5), 29 Nov 2026. What's new and How it works are in Settings and come from `Guide.swift`.
+0.6 (build 6), 29 Nov 2026. What's new and How it works are in Settings and come from `Guide.swift`.
 
 ## 13. Stream Deck and amsphoto:// links (0.2)
 - Deck Mate page "Photo" (15 keys) comes up by itself when AMS Camera Companion is in front on the Mac. Keys: Shutter, Photo, Video, Time-lapse, Timer (Off → 3 s → 10 s), .5×, 1×, 2×, Zoom in, Zoom out, Brighter, Darker, Lock, Shape (4:3 → 16:9 → 1:1), Photos.
@@ -236,6 +301,13 @@ Camera state 0.5, all optional, so older iPhones simply lack them: `kind` (Photo
 - The Shutter key: holding it = 3-second timer (`amsphoto://shutter/3`); a small white dot on the key means "hold does something else" (Deck Mate's own sign).
 - The .5×, 1× and 2× keys show a lens drawing: an outer ring with an inner ring, smaller for .5×, bigger for 2×. The Shape key shows a frame drawing (16:9 and 1:1 frames over each other). Before 0.3 these 4 keys showed words only.
 - They are own PNG pictures `picture:photo-lens-05`, `picture:photo-lens-1`, `picture:photo-lens-2` and `picture:photo-shape` in Deck Mate's Pictures folder.
+
+## 0.6 (29 November 2026)
+- New: hold-still meter (3.6m); handheld merges (3.6n); movement shutter (3.6o); follow focus (3.6p); framing guide (3.6q); ghost (3.6r); keep or bin (3.6s); video frame rate and steady video (3.6t); background blur (3.6u).
+- New: 12 commands and 14 optional camera state fields (section 7).
+- Updated: How it works (new parts Steady shots, Background blur, Movement shutter, Follow focus, Say where to stand, Ghost, Keep or bin, Video; changed Photo kinds), Signs (5 new), this specification.
+- New guide pictures: steady, blur, movement, follow, framing, ghost, sort, video (each -light and -dark).
+- Version 0.6 (build 6).
 
 ## 0.5 (29 November 2026)
 - New: light cue (3.6e); photo kinds HDR, Focus stack, Night with the button "Kind" (3.6f); show each photo for 2 s (3.6g); Say cheese and Raise a hand under "Hands-free" (3.6h); setups (3.6j); two remotes at once (3.6i); warning sounds (3.6k); Pick white (3.6l).

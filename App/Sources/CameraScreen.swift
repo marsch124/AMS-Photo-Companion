@@ -29,6 +29,26 @@ struct CameraScreen: View {
             .allowsHitTesting(false)
             if engine.steered && dim { Color.black.opacity(0.6).ignoresSafeArea() }
             if engine.steered { steered } else { alone }
+            VStack(spacing: 8) {
+                if engine.state.framingGuide == true, let f = engine.state.framing {
+                    Text(f.text).font(.title.weight(.bold))
+                        .foregroundStyle(f.allIn ? Theme.level : .white)
+                        .padding(.horizontal, 14).padding(.vertical, 6)
+                        .background(.black.opacity(0.6), in: Capsule())
+                        .accessibilityIdentifier("framingText")
+                }
+                if let n = engine.state.binned, n > 0 {
+                    HStack(spacing: 8) {
+                        Text(BinRules.line(n)).font(.footnote).foregroundStyle(.white)
+                        Button("Delete") { engine.run(.deleteBinned) }.buttonStyle(MainButtonStyle())
+                            .accessibilityIdentifier("phoneDeleteBinned")
+                        Button("Keep them") { engine.run(.keepBinned) }.font(.footnote).foregroundStyle(.white)
+                    }
+                    .padding(8).background(.black.opacity(0.6), in: RoundedRectangle(cornerRadius: 10))
+                }
+                Spacer()
+            }
+            .padding(.top, 60)
             if let c = engine.state.countdown {
                 Text("\(c)").font(.system(size: 140, weight: .bold, design: .rounded)).foregroundStyle(Theme.timer)
                     .accessibilityIdentifier("countdown")

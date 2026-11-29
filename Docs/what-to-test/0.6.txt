@@ -1,0 +1,11 @@
+0.6 — update BOTH the iPhone and the iPad/Mac. Try the shots on real devices; the iPad/Mac is the remote.
+1. Hold still: Kind > HDR, "Wait until still" on. Shake the iPhone and shoot: the pill says "Hold still…" for up to 3 s, then it goes ahead. Hold it still: it starts at once. The meter says Still, Nearly still or Moving.
+2. Handheld merges: no stand, "Line up shots (no stand)" on, take HDR, Focus stack and Night in your hand: the merged photo is sharp, not doubled. Off: it blurs more.
+3. Movement shutter: on the iPad/Mac drag a box on the live picture ("Drag a box where something will move"). Wave a hand in it: the photo is taken. Try Big movement, Normal, Smallest movement. 3 s pause after each shot. Stop ends it. The box is dashed indigo.
+4. Follow focus: tap Follow, then tap a person or a pet and let them walk: focus and brightness stay on them, white box. "Stop following" ends it.
+5. Say where to stand: switch on, stand in front of the iPhone near the left edge: it says "Step left" (your own left). Try Step right, Step back, Come closer, "Lower the iPhone or step back". All in: "You're in" / "All 2 in"; the iPad/Mac shows the same words, green.
+6. Ghost: Photos > pick an old photo > "Use as ghost". It shows see-through over the live picture. Slider (35 % at first). "Ghost off".
+7. Keep or bin: open Sort: swipe right = Keep, left = Bin, "3 of 12". After binning, both devices say "N photos binned on the iPad". "Keep them" keeps all. "Delete on iPhone" asks once; after yes the photos are gone on the iPhone too.
+8. Video: 24, 30, 60 and, if offered, 120 and 240 slow motion (plays 4× / 8× slower, no sound). Only rates your lens can do show. "Steady video" on: smoother when walking.
+9. Background blur: Blur button, strength slider, take a portrait. On an iPhone with two cameras it blurs by depth; with one, only people blur.
+10. How it works: new parts Steady shots, Background blur, Movement shutter, Follow focus, Say where to stand, Ghost, Keep or bin, Video. Signs in this app has 5 new marks. What's new has 0.6. Version shows 0.6 (6).

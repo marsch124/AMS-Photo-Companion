@@ -2,8 +2,8 @@ import Foundation
 
 /// The single source for the version the app shows, "What's new", "How it works" and "Signs in this app".
 public enum Guide {
-    public static let appVersion = "0.5"
-    public static let build = "5"
+    public static let appVersion = "0.6"
+    public static let build = "6"
 
     public struct Release: Identifiable, Sendable {
         public let version: String
@@ -33,6 +33,31 @@ public enum Guide {
     }
 
     public static let releases: [Release] = [
+        Release(version: "0.6 (build 6)", date: "29 Nov 2026", lines: [
+            "New: Hold-still meter. The Photo kinds (HDR, Focus stack, Night) have a switch \"Wait until still\", on at first. A small meter shows how still the iPhone is, from its gyroscope, with one word under it: Still, Nearly still or Moving.",
+            "New: with the switch on, a series waits until the meter says Still. It waits at most 3 seconds, then goes ahead anyway. While it waits the screen says \"Hold still…\". Before: the series started at once.",
+            "New: Line up shots (no stand). A switch, on at first. The iPhone lines up each shot of a series with the first one before it merges, so HDR, Focus stack and Night also work held in the hand. Before: you needed a stand.",
+            "New: Movement shutter, for birds and animals. On the iPad or Mac, drag a box on the live picture where something will move. When something moves inside the box, the iPhone takes the photo.",
+            "New: you choose how little movement counts: Big movement, Normal or Smallest movement. After each photo it waits 3 seconds before it watches again. A Stop button ends it.",
+            "New: the watched box is drawn dashed in indigo, with the words \"Drag a box where something will move\" before you draw it.",
+            "New: Follow focus. Tap Follow, then tap a person or an animal (\"Tap what focus should follow\"). Focus and brightness stay on it while it moves. A white box shows what is followed; \"Stop following\" ends it.",
+            "New: Say where to stand. The iPhone looks for faces and says out loud \"Step left\", \"Step right\", \"Step back\", \"Come closer\" or \"Lower the iPhone or step back\". When everyone fits it says \"You're in\" (one person) or \"All 2 in\" (two, and so on).",
+            "New: the same words show on the iPad or Mac, in a pill over the live picture; green when everyone is in. Left and right are the people's own sides when they face the iPhone.",
+            "New: Ghost. On the iPad or Mac, pick an earlier photo and choose \"Use as ghost\". It shows see-through over the live picture, so you can take the same view again later.",
+            "New: a slider sets how see-through the ghost is (35 % at first). \"Ghost off\" takes it away.",
+            "New: Keep or bin. A Sort screen on the iPad or Mac shows one photo big with Keep and Bin; swipe right to keep, left to bin. It counts, for example \"3 of 12\".",
+            "New: Bin removes the copy on the iPad or Mac and tells the iPhone. The iPhone and the iPad then show \"3 photos binned on the iPad\" with two buttons: \"Delete on iPhone\" and \"Keep them\".",
+            "New: \"Delete on iPhone\" makes the iPhone ask once to confirm (Apple's own question) before the photos go. \"Keep them\" forgets the list and keeps every photo. Before: nothing was ever deleted on the iPhone from here.",
+            "New: Video frame rate. A new choice in Video mode: 24 (film look), 30 (normal), 60 (smooth), 120 and 240 (slow motion). Before: one frame rate.",
+            "New: 120 and 240 are slow motion: the video plays 4× or 8× slower, and has no sound. Only the rates the iPhone's lens can do are offered; 30 is always there.",
+            "New: \"Steady video\" switch: the iPhone's own stabilisation, for smoother video.",
+            "New: Background blur. A \"Blur\" button for normal photos, with a strength slider (light to strong). Where the iPhone has depth (dual camera) it uses that; otherwise it blurs behind an outline of the people.",
+            "Good to know: without depth, only people are sharp; a pet or a plant on its own is blurred too. Blur is off for HDR, Focus stack, Night and video.",
+            "Good to know: the live picture sent to the iPad or Mac never goes above 30 pictures a second, even when the iPhone films at 60, 120 or 240.",
+            "Good to know: the iPhone and the iPad or Mac should both run 0.6. An older iPhone simply lacks the new buttons.",
+            "Nothing else changed.",
+            "Updated: How it works (new parts \"Steady shots\", \"Background blur\", \"Movement shutter\", \"Follow focus\", \"Say where to stand\", \"Ghost\", \"Keep or bin\" and \"Video\"; changed \"Photo kinds\"), Signs in this app (new signs for the steadiness meter, the movement box, the follow box, the framing pill and the ghost) and the specification.",
+        ]),
         Release(version: "0.5 (build 5)", date: "29 Nov 2026", lines: [
             "New: Light cue. The Timer menu has \"Light blinks before the shot\". During a countdown the iPhone's light (the back torch) blinks once each second and twice in the last second. Only with the back lenses. Off at first.",
             "New: Photo kinds. A new button \"Kind\" in the column (Normal, HDR, Focus stack, Night), only in Photo mode. Before: one kind of photo only.",
@@ -156,8 +181,22 @@ public enum Guide {
             "HDR merges 3 shots so neither sky nor shadows are lost.",
             "Focus stack merges 5 shots so a close-up is sharp front to back.",
             "Night merges 8 short shots for much less grain.",
-            "Keep the iPhone still on a stand; the screen says \"HDR 2 of 3\", then \"merging…\".",
+            "The screen says \"HDR 2 of 3\", then \"merging…\"; see Steady shots for holding still.",
             "Only the merged photo is saved; Burst, Live Photo, RAW and flash are off.",
+        ]),
+        Part(title: "Steady shots", picture: "steady", lines: [
+            "Wait until still is a switch in Kind; it is on at first.",
+            "The meter says Still, Nearly still or Moving, from the iPhone's gyroscope.",
+            "HDR, Focus stack and Night wait for Still, at most 3 s; the pill says \"Hold still…\".",
+            "Line up shots (no stand) is on at first.",
+            "It lines each shot up with the first one, so a series works held in the hand.",
+        ]),
+        Part(title: "Background blur", picture: "blur", lines: [
+            "The Blur button, for normal photos, blurs what is behind.",
+            "The slider sets how much, from light to strong.",
+            "With a dual camera it uses depth; otherwise it blurs behind an outline of the people.",
+            "Without depth, only people stay sharp.",
+            "Off for HDR, Focus stack, Night and video.",
         ]),
         Part(title: "Hands-free", picture: nil, lines: [
             "The Hands-free button has two switches, both off at first.",
@@ -166,12 +205,39 @@ public enum Guide {
             "Raise a hand: an open hand held up for half a second starts a 3 s timer.",
             "Photo mode only; not while a video records.",
         ]),
+        Part(title: "Movement shutter", picture: "movement", lines: [
+            "Drag a box on the live picture where something will move.",
+            "When something moves inside it, the iPhone takes the photo; good for birds and animals.",
+            "Choose Big movement, Normal or Smallest movement.",
+            "After each photo it waits 3 s; the Stop button ends it.",
+            "The box is dashed and indigo.",
+        ]),
+        Part(title: "Follow focus", picture: "follow", lines: [
+            "Tap Follow, then tap a person or an animal.",
+            "Focus and brightness stay on it while it moves.",
+            "A white box shows what is followed.",
+            "Stop following ends it.",
+        ]),
+        Part(title: "Say where to stand", picture: "framing", lines: [
+            "Switch on Say where to stand; the iPhone looks for faces.",
+            "It says out loud \"Step left\", \"Step right\", \"Step back\", \"Come closer\" or \"Lower the iPhone or step back\".",
+            "Left and right are the people's own sides, facing the iPhone.",
+            "When all fit it says \"You're in\" or \"All 2 in\".",
+            "The same words show on the iPad or Mac; the pill turns green.",
+        ]),
         Part(title: "Setups", picture: "setups", lines: [
             "Setups saves how the camera is set, for one tap later.",
             "Tap a setup to apply it: mode, kind, flash, timer, shape, zoom and more.",
             "Save current as… keeps what you have now.",
             "Edit setups… renames, deletes by swipe and reorders by drag.",
             "Close-up, Night and Portrait come first; iCloud shares them with your iPad and Mac.",
+        ]),
+        Part(title: "Ghost", picture: "ghost", lines: [
+            "Open Photos, pick an earlier photo and choose Use as ghost.",
+            "It shows see-through over the live picture.",
+            "Use it to take the same view again later.",
+            "The slider sets how strong it is (35 % at first).",
+            "Ghost off takes it away.",
         ]),
         Part(title: "Stream Deck", picture: nil, lines: [
             "On the Mac, the Photo page comes up by itself when AMS Camera Companion is in front.",
@@ -194,6 +260,12 @@ public enum Guide {
             "RAW only appears on iPhones that can.",
             "All automatic puts everything back.",
         ]),
+        Part(title: "Video", picture: "video", lines: [
+            "In Video mode, choose 24 (film look), 30 (normal) or 60 (smooth).",
+            "120 and 240 are slow motion: they play 4× or 8× slower, with no sound.",
+            "Only rates your iPhone's lens can do are offered.",
+            "Steady video turns on the iPhone's stabilisation.",
+        ]),
         Part(title: "Your photos", picture: "photos", lines: [
             "Every photo is saved in the iPhone's Photos.",
             "Each shot clicks and blinks the picture white here; Settings › Shutter sound turns the click off.",
@@ -201,6 +273,13 @@ public enum Guide {
             "The Photos page shows this session; tap one to see it big.",
             "Each new photo shows big for 2 s; tap to hide (Settings can turn it off).",
             "Save to Photos or Share from there; a setting can save every photo here too.",
+        ]),
+        Part(title: "Keep or bin", picture: "sort", lines: [
+            "The Sort screen on the iPad or Mac shows one photo big.",
+            "Keep (swipe right) or Bin (swipe left); it counts, like \"3 of 12\".",
+            "Bin removes the copy here and tells the iPhone.",
+            "Both devices say \"3 photos binned on the iPad\".",
+            "Delete on iPhone asks once to confirm; Keep them keeps every photo.",
         ]),
         Part(title: "On the iPhone", picture: "iphone", lines: [
             "Alone, the iPhone is a normal camera with its own shutter.",
@@ -254,5 +333,10 @@ public enum Guide {
         Sign(symbol: "exclamationmark.triangle", colour: nil, name: "Warning note", meaning: "Battery at 15 % or the iPhone is hot; the remote also plays a sound."),
         Sign(symbol: "camera.shutter.button", colour: nil, name: "White blink", meaning: "The live picture flashes white: a photo was just taken."),
         Sign(symbol: "rectangle.dashed", colour: nil, name: "Darkened bands", meaning: "Cut off by the chosen shape."),
+        Sign(symbol: "gauge.with.dots.needle.33percent", colour: nil, name: "Steadiness meter", meaning: "How still the iPhone is: Still, Nearly still or Moving. A series waits for Still."),
+        Sign(symbol: "viewfinder.rectangular", colour: nil, name: "Indigo dashed box", meaning: "The Movement shutter is watching this box; something moving in it takes the photo."),
+        Sign(symbol: "person.crop.rectangle", colour: nil, name: "White solid box", meaning: "Follow focus: focus and brightness stay on what is inside it."),
+        Sign(symbol: "figure.stand", colour: nil, name: "Green framing pill", meaning: "Say where to stand: everyone is in. Other colours show what to do, like Step left."),
+        Sign(symbol: "square.on.square.dashed", colour: nil, name: "See-through photo", meaning: "The ghost: an earlier photo shown faintly over the live picture."),
     ]
 }
