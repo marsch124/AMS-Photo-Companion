@@ -169,3 +169,82 @@ public struct PhotoFile: Equatable, Sendable {
         return PhotoFile(name: name, data: Data(payload[(start + 2 + len)...]))
     }
 }
+
+/// HDR, focus stack and night series (0.5).
+public enum SeriesRules {
+    /// HDR: three shots, 2 stops darker, as metered, 2 stops brighter.
+    public static let hdrBiases: [Float] = [-2, 0, 2]
+    public static let stackCount = 5
+    /// How far a focus stack reaches either side of where it is focused (lens position 0 = closest, 1 = far).
+    public static let stackSpan: Float = 0.16
+    public static let nightCount = 8
+    /// The longest single night shot; longer blurs without a stand.
+    public static let nightLongest: Double = 0.25
+
+    public static func count(_ kind: PhotoKind) -> Int {
+        switch kind { case .normal: 1; case .hdr: hdrBiases.count; case .focusStack: stackCount; case .night: nightCount }
+    }
+
+    /// Lens positions for a focus stack, near to far, centred on `center` and kept inside 0…1.
+    public static func stackPositions(center: Float, count: Int = stackCount, span: Float = stackSpan) -> [Float] {
+        guard count > 1 else { return [min(max(center, 0), 1)] }
+        var lo = center - span, hi = center + span
+        if lo < 0 { hi -= lo; lo = 0 }
+        if hi > 1 { lo -= hi - 1; hi = 1 }
+        lo = max(lo, 0)
+        return (0..<count).map { lo + (hi - lo) * Float($0) / Float(count - 1) }
+    }
+
+    /// Night: each shot as long as allowed (at most `nightLongest`), the ISO lowered so the brightness stays.
+    /// Returns (seconds, iso) — the iso kept inside the range.
+    public static func nightExposure(seconds: Double, iso: Float, longest: Double, isoRange: ClosedRange<Float>) -> (Double, Float) {
+        let t = max(seconds, min(longest, nightLongest))
+        let wanted = iso * Float(seconds / t)
+        return (t, min(max(wanted, isoRange.lowerBound), isoRange.upperBound))
+    }
+}
+
+/// Saying "cheese" (0.5).
+public enum CheeseRules {
+    /// True when the heard words end in "cheese" (as a word: "cheesecake" does not count).
+    public static func heard(_ text: String) -> Bool {
+        let words = text.lowercased().split { !$0.isLetter }
+        return words.last == "cheese" || words.last == "cheeses"
+    }
+    /// After a shot, "cheese" is ignored this long (the same word heard twice).
+    public static let pause: Double = 3
+}
+
+/// Raising an open hand (0.5). Points are in picture space, y up (as Vision gives them), 0…1.
+public enum HandRules {
+    public struct Point: Sendable { public var x, y: Double; public init(_ x: Double, _ y: Double) { self.x = x; self.y = y } }
+    /// Each finger as (knuckle, tip). An open hand held up: at least 4 fingers point up from their knuckle,
+    /// all tips above the wrist.
+    public static func isRaisedOpenHand(wrist: Point, fingers: [(knuckle: Point, tip: Point)]) -> Bool {
+        let up = fingers.filter { f in
+            f.tip.y > f.knuckle.y && f.tip.y > wrist.y &&
+            hypot(f.tip.x - wrist.x, f.tip.y - wrist.y) > hypot(f.knuckle.x - wrist.x, f.knuckle.y - wrist.y) * 1.15
+        }
+        return up.count >= 4
+    }
+    /// The hand must be seen this many checks in a row (about half a second) before the timer starts.
+    public static let seenInARow = 3
+    /// After the timer starts, hands are ignored this long.
+    public static let pause: Double = 6
+}
+
+/// Tap something white (0.5): new white balance gains from the colour of the tapped patch.
+public enum WhiteRules {
+    /// `current` are the camera's gains now, `patch` the average red, green, blue (0…1) of the tapped place.
+    /// The new gains make the patch grey; the smallest gain is 1, none above `maxGain`. Nil when the patch is too dark.
+    public static func gains(current: (r: Float, g: Float, b: Float), patch: (r: Float, g: Float, b: Float), maxGain: Float)
+        -> (r: Float, g: Float, b: Float)? {
+        guard patch.r > 0.04, patch.g > 0.04, patch.b > 0.04 else { return nil }
+        var r = current.r * patch.g / patch.r
+        var g = current.g
+        var b = current.b * patch.g / patch.b
+        let low = min(r, g, b)
+        r /= low; g /= low; b /= low
+        return (min(r, maxGain), min(g, maxGain), min(b, maxGain))
+    }
+}

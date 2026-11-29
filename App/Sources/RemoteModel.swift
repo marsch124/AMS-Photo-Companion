@@ -277,6 +277,11 @@ final class RemoteModel {
         case .allAuto: state.manual = ManualState(); state.locked = false; state.exposureBias = 0
         case let .timelapseInterval(s): state.timelapse.interval = s
         case let .aspect(a): state.shape = a
+        case let .photoKind(k): state.kind = k
+        case let .lightCue(on): state.lightCue = on
+        case let .cheese(on): state.cheese = on
+        case let .raiseHand(on): state.raiseHand = on
+        case .whiteAt: state.manual.whiteBalanceAuto = false; state.manual.kelvin = 5200; show("White balance set from the tapped spot")
         default: break
         }
     }

@@ -260,6 +260,7 @@ final class CameraEngine: NSObject, @unchecked Sendable {
         case let .overlays(set): queue.async { self.overlays = set }
         case .keyFrame: queue.async { self.encoder.requestKeyFrame() }
         case let .aspect(a): state.shape = a
+        case .photoKind, .lightCue, .cheese, .raiseHand, .whiteAt: break  // 0.5: filled in below
         }
         publish()
     }

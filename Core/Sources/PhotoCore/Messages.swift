@@ -162,6 +162,59 @@ public enum Command: Codable, Equatable, Sendable {
     case keyFrame
     /// The picture shape for photos (0.2).
     case aspect(AspectRatio)
+    /// 0.5: normal, HDR, focus stack or night.
+    case photoKind(PhotoKind)
+    /// 0.5: the iPhone's light blinks during the countdown, as a "smile" cue.
+    case lightCue(Bool)
+    /// 0.5: saying "cheese" near the iPhone takes the photo.
+    case cheese(Bool)
+    /// 0.5: raising an open hand in front of the iPhone starts a 3-second timer.
+    case raiseHand(Bool)
+    /// 0.5: set the white balance from the thing at this point of the upright picture (0…1 from top left).
+    case whiteAt(x: Double, y: Double)
+}
+
+/// How a photo is made (0.5). Everything but normal takes several shots and merges them on the iPhone.
+public enum PhotoKind: String, Codable, CaseIterable, Sendable {
+    case normal, hdr, focusStack, night
+    public var title: String {
+        switch self { case .normal: "Normal"; case .hdr: "HDR"; case .focusStack: "Focus stack"; case .night: "Night" }
+    }
+    /// The word under the button.
+    public var short: String {
+        switch self { case .normal: "Normal"; case .hdr: "HDR"; case .focusStack: "Stack"; case .night: "Night" }
+    }
+    public var symbol: String {
+        switch self {
+        case .normal: "camera"
+        case .hdr: "circle.lefthalf.filled"
+        case .focusStack: "square.stack.3d.down.right"
+        case .night: "moon.stars"
+        }
+    }
+    /// One line on what it does, for the menu and the guide.
+    public var explain: String {
+        switch self {
+        case .normal: "One photo."
+        case .hdr: "3 photos, dark to bright, merged: no burnt sky, no black shadows."
+        case .focusStack: "5 photos focused near to far, merged: a close-up sharp front to back."
+        case .night: "8 photos merged: much less grain in the dark."
+        }
+    }
+    /// Burst, Live Photo, RAW and flash only go with a normal photo.
+    public var isSeries: Bool { self != .normal }
+}
+
+/// A series (HDR, focus stack, night) running on the iPhone: "HDR 2 of 3", then "Merging…".
+public struct SeriesProgress: Codable, Equatable, Sendable {
+    public var kind: PhotoKind
+    public var taken: Int
+    public var total: Int
+    public var merging: Bool
+    public init(kind: PhotoKind, taken: Int, total: Int, merging: Bool = false) {
+        self.kind = kind; self.taken = taken; self.total = total; self.merging = merging
+    }
+    public var text: String { merging ? "\(kind.title): merging…" : "\(kind.title) \(taken) of \(total)" }
 }
 
 /// Which picture checks the camera should work out and send.
@@ -242,6 +295,17 @@ public struct CameraState: Codable, Equatable, Sendable {
     /// Counts the moments the iPhone took a picture (0.4) — the remote clicks and blinks on each.
     /// Optional so an older iPhone (no field) still talks to a newer remote.
     public var clicks: Int? = nil
+    // 0.5 — all optional, so an older iPhone still talks to a newer remote.
+    public var kind: PhotoKind? = nil
+    public var series: SeriesProgress? = nil
+    public var lightCue: Bool? = nil
+    public var torchAvailable: Bool? = nil
+    public var cheese: Bool? = nil
+    /// "Listening for cheese" fails without the microphone or speech OK.
+    public var cheeseAvailable: Bool? = nil
+    public var raiseHand: Bool? = nil
+    /// The iPads and Macs connected right now (two can steer at once).
+    public var remotes: [String]? = nil
     /// Width ÷ height of the live picture.
     public var aspect: Double = 3.0 / 4.0
     /// The picture shape photos are cut to (0.2).
