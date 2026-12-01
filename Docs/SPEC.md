@@ -279,7 +279,7 @@ Camera state 0.6, all optional: `holdStill`, `steadiness`, `waitingForStill`, `a
 - Apple's run after each push is the safety net.
 
 ## 12. Version
-0.6 (build 6), 29 Nov 2026. What's new and How it works are in Settings and come from `Guide.swift`.
+0.6.1 (build 7), 1 Dec 2026 (0.6.1: Mac only, the app file is now "AMS Camera Companion.app", before AMSPhotoCompanion.app; module and executable keep the old joined name). 0.6 (build 6), 29 Nov 2026. What's new and How it works are in Settings and come from `Guide.swift`.
 
 ## 13. Stream Deck and amsphoto:// links (0.2)
 - Deck Mate page "Photo" (15 keys) comes up by itself when AMS Camera Companion is in front on the Mac. Keys: Shutter, Photo, Video, Time-lapse, Timer (Off → 3 s → 10 s), .5×, 1×, 2×, Zoom in, Zoom out, Brighter, Darker, Lock, Shape (4:3 → 16:9 → 1:1), Photos.

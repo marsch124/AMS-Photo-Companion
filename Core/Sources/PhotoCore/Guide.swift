@@ -2,8 +2,8 @@ import Foundation
 
 /// The single source for the version the app shows, "What's new", "How it works" and "Signs in this app".
 public enum Guide {
-    public static let appVersion = "0.6"
-    public static let build = "6"
+    public static let appVersion = "0.6.1"
+    public static let build = "7"
 
     public struct Release: Identifiable, Sendable {
         public let version: String
@@ -33,6 +33,10 @@ public enum Guide {
     }
 
     public static let releases: [Release] = [
+        Release(version: "0.6.1 (build 7)", date: "1 Dec 2026", lines: [
+            "Changed: on the Mac, the app\u{2019}s file is now called \u{201C}AMS Camera Companion\u{201D} with spaces, like your other apps, so Finder, Alfred and Spotlight show it that way. Before: AMSPhotoCompanion.",
+            "Nothing else changes: your settings and the name on the iPhone and iPad stay the same.",
+        ]),
         Release(version: "0.6 (build 6)", date: "29 Nov 2026", lines: [
             "New: Hold-still meter. The Photo kinds (HDR, Focus stack, Night) have a switch \"Wait until still\", on at first. A small meter shows how still the iPhone is, from its gyroscope, with one word under it: Still, Nearly still or Moving.",
             "New: with the switch on, a series waits until the meter says Still. It waits at most 3 seconds, then goes ahead anyway. While it waits the screen says \"Hold still…\". Before: the series started at once.",

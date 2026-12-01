@@ -14,7 +14,7 @@ settings:
     CODE_SIGN_STYLE: Automatic
     SWIFT_VERSION: "5.0"
     # The version lives here only; the Info.plist reads it from these two.
-    MARKETING_VERSION: "0.6"
+    MARKETING_VERSION: "0.6.1"
     CURRENT_PROJECT_VERSION: "6"
 packages:
   PhotoCore:
@@ -38,7 +38,10 @@ targets:
         com.apple.developer.ubiquity-kvstore-identifier: $(TeamIdentifierPrefix)$(CFBundleIdentifier)
     settings:
       base:
-        PRODUCT_NAME: AMSPhotoCompanion
+        # 1 Dec 2026: the app file reads "AMS Camera Companion" (with spaces); inside it keeps its old joined name.
+        PRODUCT_NAME: "AMS Camera Companion"
+        PRODUCT_MODULE_NAME: AMSPhotoCompanion
+        EXECUTABLE_NAME: AMSPhotoCompanion
         # Martin's app identity in App Store Connect — never change it.
         PRODUCT_BUNDLE_IDENTIFIER: com.schabbauer.AMSPhotoCompanion
         # iPhone AND iPad. iPad means all four orientations (upload error 90474).

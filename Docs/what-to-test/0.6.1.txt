@@ -1,0 +1,1 @@
+On the Mac, the app file is now called with spaces, like your other apps. Check: Finder > Applications and Alfred show the new name; the app opens with all your data. Nothing else changed.
