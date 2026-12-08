@@ -1,0 +1,1 @@
+How it works > first line opens the course in the browser.

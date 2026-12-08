@@ -2,8 +2,8 @@ import Foundation
 
 /// The single source for the version the app shows, "What's new", "How it works" and "Signs in this app".
 public enum Guide {
-    public static let appVersion = "0.6.1"
-    public static let build = "7"
+    public static let appVersion = "0.6.2"
+    public static let build = "8"
 
     public struct Release: Identifiable, Sendable {
         public let version: String
@@ -33,6 +33,10 @@ public enum Guide {
     }
 
     public static let releases: [Release] = [
+        Release(version: "0.6.2 (build 8)", date: "8 Dec 2026", lines: [
+            "New: How it works starts with a line, \u{201C}Course: learn it with a practice screen\u{201D}, that opens this app\u{2019}s course in the browser. Before: the guide began with the first part. Now: tap the first line and a practice screen opens where you try every part without touching your own settings or photos.",
+            "Nothing else changes. Your settings and photos are untouched.",
+        ]),
         Release(version: "0.6.1 (build 7)", date: "1 Dec 2026", lines: [
             "Changed: on the Mac, the app\u{2019}s file is now called \u{201C}AMS Camera Companion\u{201D} with spaces, like your other apps, so Finder, Alfred and Spotlight show it that way. Before: AMSPhotoCompanion.",
             "Nothing else changes: your settings and the name on the iPhone and iPad stay the same.",

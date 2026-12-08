@@ -78,7 +78,13 @@ struct WhatsNewView: View {
 
 struct HowItWorksView: View {
     var body: some View {
-        List(Guide.parts) { part in
+        List {
+            // 0.6.2: the first line opens the course (a practice screen in the browser).
+            Link("Course: learn it with a practice screen", destination: URL(string: "https://claude.ai/artifact/VcrZxU55H27WWyqH76GFNB")!)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Theme.mainWords)
+                .accessibilityIdentifier("guide-course")
+            ForEach(Guide.parts) { part in
             Section(part.title) {
                 if let pic = part.picture { GuidePicture(name: pic) }
                 ForEach(Array(part.lines.enumerated()), id: \.offset) { i, line in
@@ -88,6 +94,7 @@ struct HowItWorksView: View {
                         Text(line).font(.subheadline)
                     }
                 }
+            }
             }
         }
         .navigationTitle("How it works")
