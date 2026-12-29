@@ -2,8 +2,8 @@ import Foundation
 
 /// The single source for the version the app shows, "What's new", "How it works" and "Signs in this app".
 public enum Guide {
-    public static let appVersion = "0.7"
-    public static let build = "9"
+    public static let appVersion = "0.8"
+    public static let build = "10"
 
     public struct Release: Identifiable, Sendable {
         public let version: String
@@ -33,6 +33,18 @@ public enum Guide {
     }
 
     public static let releases: [Release] = [
+        Release(version: "0.8 (build 10)", date: "29 Dec 2026", lines: [
+            "Changed: the right side of the iPad and Mac screen has two columns of buttons under three headings. Before: one column, 86 points wide, with 13 buttons in a row and nothing to tell them apart. Now: 184 points wide, the same sign and word sizes, with more air between the buttons (12 points between rows, 3 before).",
+            "New: heading \u{201C}Shot\u{201D} (yellow), what the picture will be: Kind, Shape, Burst, Live, Blur and Flash; in Video the frame rate, in Time-lapse the interval.",
+            "New: heading \u{201C}By itself\u{201D} (green), what the iPhone does without your finger on the shutter: Timer, Hands-free, Movement and Follow.",
+            "New: heading \u{201C}Tools\u{201D} (purple): Helpers, Setups, Pro and Settings.",
+            "Changed: Photos, the small picture of your last photo, sits to the left of the shutter, as on the iPhone\u{2019}s camera. Before: at the very bottom of the column.",
+            "Changed: Photo, Video and Time-lapse are one row under the shutter. Before: three rows.",
+            "Changed: Pro is a purple button in the grid under Tools, shaped like its neighbours, with the white dot when something is set by hand. Before: a purple pill near the bottom. Settings moved from the top to the last place under Tools.",
+            "The heading colours only tell the three groups apart; they have no other meaning.",
+            "The wider side takes 98 points from the picture area. In a wide window that was a black band beside the picture.",
+            "Only the iPad and Mac change; the iPhone side is the same as 0.6.2. How it works is brought up to date in January.",
+        ]),
         Release(version: "0.7 (build 9)", date: "29 Dec 2026", lines: [
             "Changed: the right column on the iPad and Mac is tighter. Before: every button took about 53 points of height (10 points of air between buttons), so in a Mac window the mode switch, Pro and Photos fell off the bottom and you had to scroll. Now: about 38 points each (3 points between buttons), with the same sign and word sizes. Settings down to Photos fits in a window 800 points high.",
             "Changed: the column is 86 points wide (was 92), so the live picture gets 6 points more.",

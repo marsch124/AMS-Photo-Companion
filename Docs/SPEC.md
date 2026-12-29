@@ -35,7 +35,21 @@ Version 0.5 (build 5), 29 Nov 2026. (Called AMS Photo Companion until 0.2; name 
 - Zoom slider.
 - "Brighter / darker" slider with a sun; −3 … +3, number shown like "+0.7", "0", "−1.3".
 
-### 3.3b Right column, top to bottom (each sign with a small word under it)
+### 3.3b Right side (0.8: two columns under three headings)
+0.8 replaces the single column described below (kept for the history of each button). The side is 184 pt wide (`SideColumn.width`), dark (white 0.07), and scrolls if the window is lower than its content (about 560 pt in Photo mode).
+- Three groups, each a heading and then its buttons two by two (cells 84 pt wide, 4 pt apart, 12 pt between rows, 8 pt under the heading, 18 pt under the group). A heading = its word in bold caption in the group's colour, then a 1 pt line in that colour at half strength to the right edge. Heading colours only tell the groups apart (`Theme.groupShot` yellow, `groupSelf` green, `groupTools` purple).
+  - **Shot**: Kind, Shape, Burst, Live, Blur, Frame rate (Video), Interval (Time-lapse), Flash. Each shows only when it did before (mode, what the iPhone can do).
+  - **By itself**: Timer, Hands-free, Movement, Follow.
+  - **Tools**: Helpers, Setups, Pro, Settings.
+- Buttons keep their look: sign (title3) in a 34 × 22 pt box, word (caption2) directly under it; the light capsule behind the sign when on; their colours as before.
+- Pro: sign `slider.horizontal.3` on a purple capsule (34 × 22), the word "Pro" in bold under it; a white dot with a purple middle at the top right of the capsule when anything is set by hand or RAW is on. Opens and closes the Pro panel as before (identifier `proButton`).
+- At the bottom, pushed down by the spare height: the last photo (42 pt square, yellow frame, word "Photos" under it; opens Photos) 10 pt from the left with its middle level with the shutter ring, and the shutter (70 pt ring, "Hold: 3 s timer" under it) in the middle of the room to its right.
+- Under them the mode switch as ONE row: Photo · Video · Time-lapse, each a capsule 22 pt high with 7 pt at the sides, 2 pt apart; the chosen one bold on a light capsule.
+- Mac: the menus use `.columnMenu()` as in 0.7.
+- Text size: the words on this side grow with the device's text size only up to "xLarge"; the mode words and "Photos" stay on one line and shrink to 70 % at most.
+- Limit: the window should be at least about 560 pt wide (the lens buttons and sliders under the picture need about 370 pt beside the 184 pt side). A narrower iPad split view (a third of the screen) cuts the edges; that was already so with the single column below about 460 pt.
+
+The single column of 0.1–0.7:
 0.7 sizes: the column is 86 pt wide (`SideColumn.width`; 92 before). Each button = the sign (title3) in a box 34 × 22 pt (28 high before) with the word (caption2) directly under it, no gap (2 pt before), the whole label 80 pt wide; 3 pt between buttons (10 before); 6 pt above and below the column (12 before). That is about 38 pt per button (53 before). Mode switch: three rows 78 × 20 pt, 1 pt apart (80 × 22, 4 apart before). Spacers around the shutter at least 2 pt (4 before). Sign and word sizes are unchanged. The column scrolls if the window is lower than its content; in Photo mode with every button showing it needs about 780 pt.
 0.7 Mac: the menus in the column (Flash, Timer, Kind, Hands-free, Frame rate, Time-lapse interval, Helpers, Setups) use `.columnMenu()` = `.menuStyle(.button)`, `.buttonStyle(.plain)`, no menu arrow, so they show the same sign-above-word label as the plain buttons. Before, the Mac drew them as grey pull-down boxes with sign and word side by side. iPad unchanged.
 0.5 additions to the column: "Kind" (3.6f), "Hands-free" (3.6h) and "Setups" (3.6j) are new buttons, each with a small word under it; Kind and Hands-free only in Photo mode.
@@ -230,7 +244,7 @@ Slides in from the right; "Done" closes it; every change applies at once. Each v
 
 ## 5. Settings
 Gear with the word "Settings". Contains:
-- Version line "Version 0.7 (9)".
+- Version line "Version 0.8 (10)".
 - How it works (parts: Connect, The live picture, Taking pictures, Photo kinds, Steady shots, Background blur, Hands-free, Movement shutter, Follow focus, Say where to stand, Setups, Ghost, Stream Deck, Helpers, Pro, Video, Your photos, Keep or bin, On the iPhone, Good to know; each one picture, day and night, and a few one-sentence lines).
 - What's new (every version, newest first).
 - Signs in this app.
@@ -296,7 +310,7 @@ Camera state 0.6, all optional: `holdStill`, `steadiness`, `waitingForStill`, `a
 - Apple's run after each push is the safety net.
 
 ## 12. Version
-0.7 (build 9), 29 Dec 2026 (tighter right column, Mac menus look like the other buttons, a new photo stays open with zoom and arrows; iPad/Mac side only). 0.6.2 (build 8), 8 Dec 2026 (0.6.2: the first line of How it works, "Course: learn it with a practice screen" (`guide-course`), opens https://claude.ai/artifact/VcrZxU55H27WWyqH76GFNB in the browser). 0.6.1 (build 7), 1 Dec 2026 (0.6.1: Mac only, the app file is now "AMS Camera Companion.app", before AMSPhotoCompanion.app; module and executable keep the old joined name). 0.6 (build 6), 29 Nov 2026. What's new and How it works are in Settings and come from `Guide.swift`.
+0.8 (build 10), 29 Dec 2026 (the right side in two columns under the headings Shot, By itself, Tools; Photos beside the shutter; modes in one row; iPad/Mac side only). 0.7 (build 9), 29 Dec 2026 (tighter right column, Mac menus look like the other buttons, a new photo stays open with zoom and arrows; iPad/Mac side only). 0.6.2 (build 8), 8 Dec 2026 (0.6.2: the first line of How it works, "Course: learn it with a practice screen" (`guide-course`), opens https://claude.ai/artifact/VcrZxU55H27WWyqH76GFNB in the browser). 0.6.1 (build 7), 1 Dec 2026 (0.6.1: Mac only, the app file is now "AMS Camera Companion.app", before AMSPhotoCompanion.app; module and executable keep the old joined name). 0.6 (build 6), 29 Nov 2026. What's new and How it works are in Settings and come from `Guide.swift`.
 
 ## 13. Stream Deck and amsphoto:// links (0.2)
 - Deck Mate page "Photo" (15 keys) comes up by itself when AMS Camera Companion is in front on the Mac. Keys: Shutter, Photo, Video, Time-lapse, Timer (Off → 3 s → 10 s), .5×, 1×, 2×, Zoom in, Zoom out, Brighter, Darker, Lock, Shape (4:3 → 16:9 → 1:1), Photos.

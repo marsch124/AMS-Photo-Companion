@@ -361,175 +361,272 @@ struct SideColumn: View {
     @Binding var showPro: Bool
     @Binding var showPhotos: Bool
     @Binding var showSettings: Bool
-    /// 0.7: 86 wide (was 92) — just wide enough for "Hold: 3 s timer" under the shutter.
-    static let width: CGFloat = 86
+    /// 0.8: two columns of buttons under three headings (one narrow column of 86 before).
+    static let cell: CGFloat = 84
+    static let width: CGFloat = 184
+
+    private var s: CameraState { model.state }
+    private let two = [GridItem(.fixed(SideColumn.cell), spacing: 4), GridItem(.fixed(SideColumn.cell), spacing: 4)]
 
     var body: some View {
-        let s = model.state
         GeometryReader { geo in
         ScrollView(.vertical, showsIndicators: false) {
-        VStack(spacing: 3) {
-            ColumnButton(symbol: "gearshape", word: "Settings") { showSettings = true }
-                .accessibilityIdentifier("settingsButton")
-            Divider().overlay(.white.opacity(0.2))
-            Menu {
-                Picker("Flash", selection: Binding(get: { s.flash }, set: { model.send(.flash($0)) })) {
-                    ForEach(FlashMode.allCases, id: \.self) { Text($0.title).tag($0) }
-                }
-            } label: {
-                ColumnLabel(symbol: s.flash == .off ? "bolt.slash" : "bolt.fill",
-                            word: s.flash == .off ? "Flash" : s.flash == .auto ? "Auto" : "On",
-                            tint: s.flash == .off ? .white : Theme.flash)
+        VStack(spacing: 0) {
+            // What the picture will be.
+            group("Shot", Theme.groupShot) {
+                kind
+                shape
+                burst
+                live
+                blur
+                frameRate
+                interval
+                flash
             }
-            .disabled(!s.flashAvailable)
-            .columnMenu()
-            .accessibilityIdentifier("flashButton")
-            Menu {
-                Picker("Timer", selection: Binding(get: { s.timer }, set: { model.send(.timer($0)) })) {
-                    ForEach(ShootRules.timers, id: \.self) { Text(ShootRules.timerText($0)).tag($0) }
-                }
-                if s.torchAvailable == true {
-                    Toggle("Light blinks before the shot", isOn: Binding(get: { s.lightCue ?? false }, set: { model.send(.lightCue($0)) }))
-                }
-                if s.framingGuide != nil {
-                    Toggle("Say where to stand", isOn: Binding(get: { s.framingGuide ?? false }, set: { model.send(.framingGuide($0)) }))
-                }
-            } label: {
-                ColumnLabel(symbol: "timer", word: s.timer == 0 ? "Timer" : "\(s.timer) s", tint: s.timer == 0 ? .white : Theme.timer,
-                            on: s.framingGuide == true)
+            // What the iPhone does without a finger on the shutter.
+            group("By itself", Theme.groupSelf) {
+                timer
+                handsFree
+                movement
+                follow
             }
-            .columnMenu()
-            .accessibilityIdentifier("timerButton")
-            if s.mode == .photo {
-                ColumnButton(symbol: "square.stack.3d.up", word: "Burst", on: s.burst) { model.send(.burst(!s.burst)) }
-                    .accessibilityIdentifier("burstButton")
-                if s.livePhotoAvailable {
-                    ColumnButton(symbol: s.livePhoto ? "livephoto" : "livephoto.slash", word: "Live", on: s.livePhoto) {
-                        model.send(.livePhoto(!s.livePhoto))
-                    }
-                    .accessibilityIdentifier("liveButton")
-                }
-                if let kind = s.kind {
-                    Menu {
-                        Picker("Kind", selection: Binding(get: { kind }, set: { model.send(.photoKind($0)) })) {
-                            ForEach(PhotoKind.allCases, id: \.self) { k in
-                                Label { Text(k.title); Text(k.explain) } icon: { Image(systemName: k.symbol) }.tag(k)
-                            }
-                        }
-                        if kind.isSeries, s.holdStill != nil {
-                            Divider()
-                            Toggle("Wait until still", isOn: Binding(get: { s.holdStill ?? false }, set: { model.send(.holdStill($0)) }))
-                            Toggle("Line up shots (no stand)", isOn: Binding(get: { s.alignShots ?? false }, set: { model.send(.alignShots($0)) }))
-                        }
-                    } label: {
-                        ColumnLabel(symbol: kind.symbol, word: kind.short, on: kind.isSeries)
-                    }
-                    .disabled(s.series != nil)
-                    .columnMenu()
-                    .accessibilityIdentifier("kindButton")
-                }
-                if s.cheese != nil {
-                    Menu {
-                        Toggle("Say cheese", isOn: Binding(get: { s.cheese ?? false }, set: { model.send(.cheese($0)) }))
-                        Toggle("Raise a hand: 3 s timer", isOn: Binding(get: { s.raiseHand ?? false }, set: { model.send(.raiseHand($0)) }))
-                    } label: {
-                        ColumnLabel(symbol: "hand.raised", word: "Hands-free", on: s.cheese == true || s.raiseHand == true)
-                    }
-                    .columnMenu()
-                    .accessibilityIdentifier("handsFreeButton")
-                }
+            group("Tools", Theme.groupTools) {
+                HelpersMenu(model: model)
+                SetupsMenu(model: model)
+                pro
+                ColumnButton(symbol: "gearshape", word: "Settings") { showSettings = true }
+                    .accessibilityIdentifier("settingsButton")
             }
-            if s.mode == .photo, s.holdStill != nil {
-                ColumnButton(symbol: "figure.walk.motion", word: "Movement", tint: s.motionWatch != nil || model.drawingMotion ? Theme.motion : .white,
-                             on: s.motionWatch != nil || model.drawingMotion) {
-                    model.following = false
-                    model.drawingMotion.toggle()
-                }
-                .accessibilityIdentifier("motionButton")
+            Spacer(minLength: 10)
+            // As on the iPhone's camera: the last photo sits beside the shutter.
+            HStack(alignment: .top, spacing: 0) {
+                // 14 down: the small picture's middle is level with the middle of the shutter ring.
+                photos.padding(.leading, 10).padding(.top, 14)
+                ShutterButton(state: s) { model.send(.shutter) } hold: { model.send(.timedShutter(ShootRules.holdTimer)) }
+                    .frame(maxWidth: .infinity)
             }
-            if s.holdStill != nil {
-                ColumnButton(symbol: "scope", word: "Follow", on: model.following || s.tracking != nil) {
-                    if s.tracking != nil { model.send(.stopTracking) } else { model.drawingMotion = false; model.following.toggle() }
-                }
-                .accessibilityIdentifier("followButton")
-            }
-            if s.mode == .photo, s.blurAvailable == true, (s.kind ?? .normal) == .normal {
-                ColumnButton(symbol: "camera.aperture", word: "Blur", on: s.blur != nil) {
-                    model.send(.blur(s.blur == nil ? BlurRules.standard : nil))
-                }
-                .accessibilityIdentifier("blurButton")
-            }
-            if s.mode == .video, let rates = s.frameRates {
-                Menu {
-                    Picker("Frames per second", selection: Binding(get: { s.frameRate ?? 30 }, set: { model.send(.frameRate($0)) })) {
-                        ForEach(rates, id: \.self) { r in Label { Text(FrameRateRules.title(r)); Text(FrameRateRules.explain(r)) } icon: { EmptyView() }.tag(r) }
-                    }
-                    if s.stabilize != nil {
-                        Toggle("Steady video", isOn: Binding(get: { s.stabilize ?? false }, set: { model.send(.stabilize($0)) }))
-                            .accessibilityIdentifier("stabilizeToggle")
-                    }
-                } label: {
-                    ColumnLabel(symbol: "film", word: "\(s.frameRate ?? 30) fps", on: FrameRateRules.isSlowMotion(s.frameRate ?? 30))
-                }
-                .disabled(s.recording)
-                .columnMenu()
-                .accessibilityIdentifier("frameRateMenu")
-            }
-            if s.mode != .video {
-                ColumnButton(symbol: "aspectratio", word: s.shape.title) { model.send(.aspect(s.shape.next)) }
-                    .accessibilityIdentifier("shapeButton")
-            }
-            if s.mode == .timelapse {
-                Menu {
-                    Picker("Time-lapse", selection: Binding(get: { s.timelapse.interval }, set: { model.send(.timelapseInterval($0)) })) {
-                        ForEach(ShootRules.timelapseIntervals, id: \.self) { Text(ShootRules.intervalText($0)).tag($0) }
-                    }
-                } label: {
-                    ColumnLabel(symbol: "timelapse", word: ShootRules.intervalText(s.timelapse.interval).replacingOccurrences(of: "every ", with: ""),
-                                tint: Theme.timer)
-                }
-                .disabled(s.timelapse.running)
-                .columnMenu()
-                .accessibilityIdentifier("intervalButton")
-            }
-            HelpersMenu(model: model)
-            SetupsMenu(model: model)
-            Spacer(minLength: 2)
-            ShutterButton(state: s) { model.send(.shutter) } hold: { model.send(.timedShutter(ShootRules.holdTimer)) }
             ModeSwitch(mode: s.mode, locked: s.recording || s.timelapse.running) { model.send(.mode($0)) }
-            Spacer(minLength: 2)
-            Button { showPro.toggle() } label: {
-                Text("Pro")
-                    .font(.subheadline.weight(.bold))
-                    .foregroundStyle(.white)
-                    .frame(width: 56, height: 30)
-                    .background(Theme.pro, in: Capsule())
-                    .overlay(alignment: .topTrailing) {
-                        if !s.manual.allAuto || s.raw {
-                            Circle().fill(.white).frame(width: 9, height: 9).overlay(Circle().fill(Theme.pro).padding(2)).offset(x: 3, y: -3)
-                                .accessibilityIdentifier("proDot")
-                        }
-                    }
-            }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("proButton")
-            Button { showPhotos = true } label: {
-                VStack(spacing: 3) {
-                    LastPhoto(model: model)
-                    Text("Photos").font(.caption2)
-                }
-            }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("photosButton")
+                .padding(.top, 6)
         }
         .foregroundStyle(.white)
-        .padding(.vertical, 6)
+        .padding(.top, 8).padding(.bottom, 10)
         .frame(width: SideColumn.width)
         .frame(minHeight: geo.size.height)
+        // The words stay near their standard size, so the two columns never spill at very large text settings.
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
         }
         }
         .frame(width: SideColumn.width)
         .background(Color(white: 0.07))
+    }
+
+    /// A heading in the group's own colour with a fine line, then its buttons two by two.
+    private func group<Content: View>(_ title: String, _ colour: Color, @ViewBuilder _ content: () -> Content) -> some View {
+        VStack(spacing: 8) {
+            HStack(spacing: 6) {
+                Text(title).font(.caption.weight(.bold)).foregroundStyle(colour)
+                Rectangle().fill(colour.opacity(0.5)).frame(height: 1)
+            }
+            .padding(.horizontal, 10)
+            .accessibilityAddTraits(.isHeader)
+            LazyVGrid(columns: two, spacing: 12) { content() }
+        }
+        .padding(.bottom, 18)
+    }
+
+    // MARK: Shot
+
+    @ViewBuilder private var kind: some View {
+        if s.mode == .photo, let kind = s.kind {
+            Menu {
+                Picker("Kind", selection: Binding(get: { kind }, set: { model.send(.photoKind($0)) })) {
+                    ForEach(PhotoKind.allCases, id: \.self) { k in
+                        Label { Text(k.title); Text(k.explain) } icon: { Image(systemName: k.symbol) }.tag(k)
+                    }
+                }
+                if kind.isSeries, s.holdStill != nil {
+                    Divider()
+                    Toggle("Wait until still", isOn: Binding(get: { s.holdStill ?? false }, set: { model.send(.holdStill($0)) }))
+                    Toggle("Line up shots (no stand)", isOn: Binding(get: { s.alignShots ?? false }, set: { model.send(.alignShots($0)) }))
+                }
+            } label: {
+                ColumnLabel(symbol: kind.symbol, word: kind.short, on: kind.isSeries)
+            }
+            .disabled(s.series != nil)
+            .columnMenu()
+            .accessibilityIdentifier("kindButton")
+        }
+    }
+
+    @ViewBuilder private var shape: some View {
+        if s.mode != .video {
+            ColumnButton(symbol: "aspectratio", word: s.shape.title) { model.send(.aspect(s.shape.next)) }
+                .accessibilityIdentifier("shapeButton")
+        }
+    }
+
+    @ViewBuilder private var burst: some View {
+        if s.mode == .photo {
+            ColumnButton(symbol: "square.stack.3d.up", word: "Burst", on: s.burst) { model.send(.burst(!s.burst)) }
+                .accessibilityIdentifier("burstButton")
+        }
+    }
+
+    @ViewBuilder private var live: some View {
+        if s.mode == .photo, s.livePhotoAvailable {
+            ColumnButton(symbol: s.livePhoto ? "livephoto" : "livephoto.slash", word: "Live", on: s.livePhoto) {
+                model.send(.livePhoto(!s.livePhoto))
+            }
+            .accessibilityIdentifier("liveButton")
+        }
+    }
+
+    @ViewBuilder private var blur: some View {
+        if s.mode == .photo, s.blurAvailable == true, (s.kind ?? .normal) == .normal {
+            ColumnButton(symbol: "camera.aperture", word: "Blur", on: s.blur != nil) {
+                model.send(.blur(s.blur == nil ? BlurRules.standard : nil))
+            }
+            .accessibilityIdentifier("blurButton")
+        }
+    }
+
+    @ViewBuilder private var frameRate: some View {
+        if s.mode == .video, let rates = s.frameRates {
+            Menu {
+                Picker("Frames per second", selection: Binding(get: { s.frameRate ?? 30 }, set: { model.send(.frameRate($0)) })) {
+                    ForEach(rates, id: \.self) { r in Label { Text(FrameRateRules.title(r)); Text(FrameRateRules.explain(r)) } icon: { EmptyView() }.tag(r) }
+                }
+                if s.stabilize != nil {
+                    Toggle("Steady video", isOn: Binding(get: { s.stabilize ?? false }, set: { model.send(.stabilize($0)) }))
+                        .accessibilityIdentifier("stabilizeToggle")
+                }
+            } label: {
+                ColumnLabel(symbol: "film", word: "\(s.frameRate ?? 30) fps", on: FrameRateRules.isSlowMotion(s.frameRate ?? 30))
+            }
+            .disabled(s.recording)
+            .columnMenu()
+            .accessibilityIdentifier("frameRateMenu")
+        }
+    }
+
+    @ViewBuilder private var interval: some View {
+        if s.mode == .timelapse {
+            Menu {
+                Picker("Time-lapse", selection: Binding(get: { s.timelapse.interval }, set: { model.send(.timelapseInterval($0)) })) {
+                    ForEach(ShootRules.timelapseIntervals, id: \.self) { Text(ShootRules.intervalText($0)).tag($0) }
+                }
+            } label: {
+                ColumnLabel(symbol: "timelapse", word: ShootRules.intervalText(s.timelapse.interval).replacingOccurrences(of: "every ", with: ""),
+                            tint: Theme.timer)
+            }
+            .disabled(s.timelapse.running)
+            .columnMenu()
+            .accessibilityIdentifier("intervalButton")
+        }
+    }
+
+    private var flash: some View {
+        Menu {
+            Picker("Flash", selection: Binding(get: { s.flash }, set: { model.send(.flash($0)) })) {
+                ForEach(FlashMode.allCases, id: \.self) { Text($0.title).tag($0) }
+            }
+        } label: {
+            ColumnLabel(symbol: s.flash == .off ? "bolt.slash" : "bolt.fill",
+                        word: s.flash == .off ? "Flash" : s.flash == .auto ? "Auto" : "On",
+                        tint: s.flash == .off ? .white : Theme.flash)
+        }
+        .disabled(!s.flashAvailable)
+        .columnMenu()
+        .accessibilityIdentifier("flashButton")
+    }
+
+    // MARK: By itself
+
+    private var timer: some View {
+        Menu {
+            Picker("Timer", selection: Binding(get: { s.timer }, set: { model.send(.timer($0)) })) {
+                ForEach(ShootRules.timers, id: \.self) { Text(ShootRules.timerText($0)).tag($0) }
+            }
+            if s.torchAvailable == true {
+                Toggle("Light blinks before the shot", isOn: Binding(get: { s.lightCue ?? false }, set: { model.send(.lightCue($0)) }))
+            }
+            if s.framingGuide != nil {
+                Toggle("Say where to stand", isOn: Binding(get: { s.framingGuide ?? false }, set: { model.send(.framingGuide($0)) }))
+            }
+        } label: {
+            ColumnLabel(symbol: "timer", word: s.timer == 0 ? "Timer" : "\(s.timer) s", tint: s.timer == 0 ? .white : Theme.timer,
+                        on: s.framingGuide == true)
+        }
+        .columnMenu()
+        .accessibilityIdentifier("timerButton")
+    }
+
+    @ViewBuilder private var handsFree: some View {
+        if s.mode == .photo, s.cheese != nil {
+            Menu {
+                Toggle("Say cheese", isOn: Binding(get: { s.cheese ?? false }, set: { model.send(.cheese($0)) }))
+                Toggle("Raise a hand: 3 s timer", isOn: Binding(get: { s.raiseHand ?? false }, set: { model.send(.raiseHand($0)) }))
+            } label: {
+                ColumnLabel(symbol: "hand.raised", word: "Hands-free", on: s.cheese == true || s.raiseHand == true)
+            }
+            .columnMenu()
+            .accessibilityIdentifier("handsFreeButton")
+        }
+    }
+
+    @ViewBuilder private var movement: some View {
+        if s.mode == .photo, s.holdStill != nil {
+            ColumnButton(symbol: "figure.walk.motion", word: "Movement", tint: s.motionWatch != nil || model.drawingMotion ? Theme.motion : .white,
+                         on: s.motionWatch != nil || model.drawingMotion) {
+                model.following = false
+                model.drawingMotion.toggle()
+            }
+            .accessibilityIdentifier("motionButton")
+        }
+    }
+
+    @ViewBuilder private var follow: some View {
+        if s.holdStill != nil {
+            ColumnButton(symbol: "scope", word: "Follow", on: model.following || s.tracking != nil) {
+                if s.tracking != nil { model.send(.stopTracking) } else { model.drawingMotion = false; model.following.toggle() }
+            }
+            .accessibilityIdentifier("followButton")
+        }
+    }
+
+    // MARK: Tools, last photo
+
+    /// Pro in its own purple, shaped like its neighbours; a white dot when anything is set by hand.
+    private var pro: some View {
+        Button { showPro.toggle() } label: {
+            VStack(spacing: 0) {
+                Image(systemName: "slider.horizontal.3").font(.title3).frame(width: 34, height: 22)
+                    .background(Theme.pro, in: Capsule())
+                    .overlay(alignment: .topTrailing) {
+                        if !s.manual.allAuto || s.raw {
+                            Circle().fill(.white).frame(width: 9, height: 9).overlay(Circle().fill(Theme.pro).padding(2)).offset(x: 4, y: -3)
+                                .accessibilityIdentifier("proDot")
+                        }
+                    }
+                Text("Pro").font(.caption2.weight(.bold)).lineLimit(1)
+            }
+            .frame(width: 80)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("proButton")
+    }
+
+    private var photos: some View {
+        Button { showPhotos = true } label: {
+            VStack(spacing: 2) {
+                LastPhoto(model: model)
+                Text("Photos").font(.caption2).lineLimit(1).minimumScaleFactor(0.7)
+            }
+            .frame(width: 48)
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("photosButton")
     }
 }
 
@@ -669,13 +766,16 @@ struct ModeSwitch: View {
     let locked: Bool
     let pick: (CaptureMode) -> Void
     var body: some View {
-        VStack(spacing: 1) {
+        // 0.8: one row of three (three rows before).
+        HStack(spacing: 2) {
             ForEach(CaptureMode.allCases, id: \.self) { m in
                 Button { pick(m) } label: {
                     Text(m.title)
                         .font(.caption.weight(m == mode ? .bold : .regular))
                         .foregroundStyle(m == mode ? .white : .white.opacity(0.55))
-                        .frame(width: 78, height: 20)
+                        // One line always; at larger text sizes the words shrink a little rather than wrap.
+                        .lineLimit(1).minimumScaleFactor(0.7)
+                        .padding(.horizontal, 6).frame(height: 22)
                         .background(m == mode ? Color.white.opacity(0.18) : .clear, in: Capsule())
                 }
                 .buttonStyle(.plain)
@@ -699,7 +799,7 @@ struct LastPhoto: View {
                     .background(.white.opacity(0.1))
             }
         }
-        .frame(width: 50, height: 50)
+        .frame(width: 42, height: 42)
         .clipShape(RoundedRectangle(cornerRadius: 7))
         .overlay(RoundedRectangle(cornerRadius: 7).stroke(Theme.main, lineWidth: 2))
     }

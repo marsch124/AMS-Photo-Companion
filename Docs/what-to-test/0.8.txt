@@ -1,0 +1,13 @@
+0.8 - only the iPad and Mac changed; the iPhone can stay as it is.
+MAC AND IPAD
+1. The right side has two columns under three headings: Shot (yellow), By itself (green), Tools (purple).
+2. Shot: Normal, 4:3, Burst, Live, Blur, Flash. By itself: Timer, Hands-free, Movement, Follow. Tools: Helpers, Setups, Pro, Settings. Press each: it does what it did before.
+3. Photos (your last photo) is left of the shutter. Photo / Video / Time-lapse is one row under it.
+4. Switch to Video and to Time-lapse: Shot shows the frame rate or the interval instead of the photo buttons.
+5. Pro is the purple button under Tools; it shows a white dot when something is set by hand.
+MAC
+6. Make the window low: the right side scrolls, nothing is cut off.
+IPAD
+7. Turn the iPad upright and sideways: the right side keeps its two columns.
+BOTH
+8. What's new has 0.8. Version shows 0.8 (10).

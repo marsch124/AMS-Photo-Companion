@@ -20,6 +20,10 @@ enum Theme {
     static let pro = Color(red: 0.62, green: 0.42, blue: 0.95)
     /// Movement shutter (0.6): the watched box and its words. Indigo; nothing else is indigo.
     static let motion = Color(red: 0.36, green: 0.36, blue: 0.92)
+    /// 0.8: the three headings of the right side. Heading colours only tell the groups apart.
+    static let groupShot = Color(red: 0.98, green: 0.73, blue: 0.09)
+    static let groupSelf = Color(red: 0.36, green: 0.84, blue: 0.48)
+    static let groupTools = Color(red: 0.70, green: 0.52, blue: 1.00)
     /// Main buttons: Connect, Save to Photos — Kodak yellow with Kodak red words (0.2).
     static let main = Color(red: 0.98, green: 0.73, blue: 0.09)
     static let mainWords = Color(red: 0.86, green: 0.14, blue: 0.16)
