@@ -41,6 +41,7 @@ final class Rules06Tests: XCTestCase {
         XCTAssertEqual(BlurRules.aperture(1), 1.4, accuracy: 0.001)
         XCTAssertEqual(BinRules.adding(["a", "b"], to: ["b"]), ["b", "a"])
         XCTAssertEqual(BinRules.line(1), "1 photo binned on the iPad")
+        XCTAssertEqual(BinRules.lineHere(3), "3 photos binned here")
     }
 
     func testNewCommandsTravel() throws {

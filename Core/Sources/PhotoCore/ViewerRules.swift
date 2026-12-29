@@ -80,6 +80,13 @@ public enum ViewerRules {
         return n >= 0 && n < count ? n : nil
     }
 
+    /// 0.9 Bin in the open photo: the photo at `index` is gone and `count` are left. The next older one now has
+    /// its place and is shown; after the oldest, the one before it. nil = none left (the photo closes).
+    public static func afterBin(index: Int, count: Int) -> Int? {
+        guard count > 0, index >= 0 else { return nil }
+        return min(index, count - 1)
+    }
+
     /// A sideways flick counts when it is long enough and clearly more sideways than up or down.
     /// −1 = towards newer photos (flick right), +1 = towards older (flick left), 0 = no flick.
     public static func flick(dx: Double, dy: Double) -> Int {

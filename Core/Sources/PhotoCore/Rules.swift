@@ -98,6 +98,14 @@ public enum ShootRules {
         return max(0, min(new.photosTaken - old.photosTaken, burstCount))
     }
 
+    /// 0.9 The space bar as the shutter: a key held down keeps signalling. Only a signal that comes this long
+    /// after the one before counts as a new press (used where the system cannot say "this is a repeat").
+    public static let keyGap = 0.6
+    public static func freshPress(sinceLast: Double?) -> Bool {
+        guard let sinceLast else { return true }
+        return sinceLast >= keyGap
+    }
+
     public static func intervalText(_ s: Double) -> String {
         s < 60 ? "every \(Int(s)) s" : "every \(Int(s / 60)) min"
     }

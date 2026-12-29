@@ -133,8 +133,12 @@ public enum BinRules {
         for n in names where !out.contains(n) { out.append(n) }
         return out
     }
-    /// The line on the iPhone and iPad.
+    /// The line on the iPhone.
     public static func line(_ count: Int) -> String {
         count == 1 ? "1 photo binned on the iPad" : "\(count) photos binned on the iPad"
+    }
+    /// The line on the iPad or Mac itself (0.9; before, the Mac said "on the iPad" too).
+    public static func lineHere(_ count: Int) -> String {
+        count == 1 ? "1 photo binned here" : "\(count) photos binned here"
     }
 }

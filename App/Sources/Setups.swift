@@ -182,6 +182,35 @@ struct EditSetupsSheet: View {
     }
 }
 
+/// 0.9: Bin on an open photo: the same button over the live picture and in the big photo from Photos.
+/// Trash sign, the word, and its key (Delete) when a keyboard is there.
+struct BinButton: View {
+    /// False while another page's Delete key must win.
+    var key = true
+    var off = false
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 5) {
+                Image(systemName: "trash")
+                Text("Bin")
+                if Keys.shared.present { KeyCap(text: "\u{232B}") }
+            }
+            .font(.subheadline.weight(.bold)).foregroundStyle(.white)
+            .padding(.horizontal, 11).frame(height: 28)
+            .background(.black.opacity(0.6), in: Capsule())
+            .overlay(Capsule().stroke(.white.opacity(0.55), lineWidth: 1))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .keyboardShortcut(key ? KeyboardShortcut(.delete, modifiers: []) : nil)
+        .disabled(off)
+        .opacity(off ? 0.45 : 1)
+        .accessibilityLabel("Bin")
+    }
+}
+
 /// The photo that just arrived, big over the live picture; a tap hides it.
 struct ShownPhotoView: View {
     let model: RemoteModel
@@ -191,18 +220,25 @@ struct ShownPhotoView: View {
     var body: some View {
         if let p = model.shownPhoto, model.shownStays {
             // 0.7: stays until Close; zoom, move, and the arrows for the photos before it.
-            PhotoViewer(model: model, photo: p, fresh: model.shownArrivals) { model.showNeighbour($0) }
+            // While Photos or Settings lies over it, its keys rest: that page's own keys must win.
+            let keys = !model.showPhotos && !model.showSettings
+            PhotoViewer(model: model, photo: p, fresh: model.shownArrivals, keys: keys) { model.showNeighbour($0) }
                 .overlay(alignment: .topTrailing) {
-                    Button { model.hideShownPhoto() } label: {
-                        Text("Close").font(.subheadline.weight(.bold)).foregroundStyle(Theme.mainWords)
-                            .padding(.horizontal, 12).frame(height: 28)
-                            .background(Theme.main, in: Capsule())
+                    HStack(spacing: 12) {
+                        // 0.9: Bin, as in Sort: the copy here goes, the iPhone asks before it deletes anything.
+                        BinButton(key: keys) { if !Front.covered { model.binAndStep(p) } }
+                            .accessibilityIdentifier("viewerBin")
+                        Button { model.hideShownPhoto() } label: {
+                            Text("Close").font(.subheadline.weight(.bold)).foregroundStyle(Theme.mainWords)
+                                .padding(.horizontal, 12).frame(height: 28)
+                                .background(Theme.main, in: Capsule())
+                        }
+                        .buttonStyle(.plain)
+                        // With Pro open, Escape closes Pro first; the next Escape closes the photo.
+                        .keyboardShortcut(proOpen ? nil : KeyboardShortcut.cancelAction)
+                        .accessibilityIdentifier("viewerClose")
                     }
-                    .buttonStyle(.plain)
-                    // With Pro open, Escape closes Pro first; the next Escape closes the photo.
-                    .keyboardShortcut(proOpen ? nil : KeyboardShortcut.cancelAction)
                     .padding(8)
-                    .accessibilityIdentifier("viewerClose")
                 }
                 .padding(.trailing, proOpen ? ProPanel.width : 0)
                 .background(.black)

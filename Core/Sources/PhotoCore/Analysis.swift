@@ -106,6 +106,40 @@ public enum Analysis {
         return frame
     }
 
+    /// 0.9 Sharpness marks on a finished photo. Edges are looked for on a grey copy twice as fine as the marks
+    /// that are drawn, so a slightly soft photo gets few marks; a mark is set where any of its four fine points
+    /// is an edge. The result is half as wide and half as high as the grey copy.
+    public static func stillSharp(gray: [UInt8], width w: Int, height h: Int) -> OverlayFrame {
+        let ow = w / 2, oh = h / 2
+        var frame = OverlayFrame(width: ow, height: oh)
+        guard gray.count >= w * h, ow > 1, oh > 1 else { return frame }
+        var mask = [UInt8](repeating: 0, count: frame.maskBytes)
+        gray.withUnsafeBufferPointer { g in
+            for y in 1..<(h - 1) {
+                let oy = y / 2
+                guard oy < oh else { continue }
+                for x in 1..<(w - 1) {
+                    let i = y * w + x
+                    let dx = abs(Int(g[i + 1]) - Int(g[i - 1]))
+                    let dy = abs(Int(g[i + w]) - Int(g[i - w]))
+                    guard dx + dy > edgeLevel * 2 else { continue }
+                    let ox = x / 2
+                    guard ox < ow else { continue }
+                    let o = oy * ow + ox
+                    mask[o >> 3] |= 1 << UInt8(o & 7)
+                }
+            }
+        }
+        frame.peaking = mask
+        return frame
+    }
+
+    /// How many points of a mask are set.
+    public static func marks(in mask: [UInt8]) -> Int { mask.reduce(0) { $0 + $1.nonzeroBitCount } }
+
+    /// Too few marks to call anything sharp: fewer than 1 point in 5 000.
+    public static func nothingSharp(marks: Int, points: Int) -> Bool { points <= 0 || marks * 5000 < points }
+
     /// 64 bars; the tallest is 255, the others in proportion.
     public static func histogram(_ gray: [UInt8]) -> [UInt8] {
         var counts = [Int](repeating: 0, count: OverlayFrame.bins)

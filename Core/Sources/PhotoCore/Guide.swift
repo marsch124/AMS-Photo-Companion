@@ -2,8 +2,8 @@ import Foundation
 
 /// The single source for the version the app shows, "What's new", "How it works" and "Signs in this app".
 public enum Guide {
-    public static let appVersion = "0.8"
-    public static let build = "10"
+    public static let appVersion = "0.9"
+    public static let build = "11"
 
     public struct Release: Identifiable, Sendable {
         public let version: String
@@ -33,6 +33,22 @@ public enum Guide {
     }
 
     public static let releases: [Release] = [
+        Release(version: "0.9 (build 11)", date: "29 Dec 2026", lines: [
+            "New: Bin in the open photo. A Bin button sits beside Close, top right. One press and the photo is binned, exactly as in Sort: its copy on the iPad or Mac goes, and the iPhone lists it and asks before it deletes anything. Before: you had to close the photo, open Photos and then Sort.",
+            "New: after Bin the next older photo takes its place, so you can go through a series: look, Bin, look, Bin. After the oldest photo comes the one before it; when none is left, the photo closes.",
+            "New: the Delete key (\u{232B}) is Bin, on the Mac and on an iPad with a keyboard. The key is drawn inside the button.",
+            "New: Bin is also in the big photo you open from Photos, with the same key.",
+            "New: sharpness marks on the open photo. The button \u{201C}Sharpness\u{201D} at the bottom, beside the zoom buttons, draws the same points as the sharpness marks on the live picture, in the colour you chose in Helpers (blue at first), on everything that is sharp in the photo you took. Press it again to take them away.",
+            "New: the marks stay on from photo to photo, so you can step through a series and see which shot is sharpest. They move and grow with the photo when you zoom.",
+            "New: when hardly anything in the photo is sharp, it says \u{201C}Nothing sharp found\u{201D} above the button instead of showing an empty photo.",
+            "New: the space bar is the shutter, on the Mac and on an iPad with a keyboard. It does what one tap on the shutter does: takes the photo, or starts and stops a video or a time-lapse. Holding it down takes one photo, not many. The key \u{201C}space\u{201D} is drawn under the shutter.",
+            "The three fit together: space takes the photo, it opens, Sharpness shows whether it is sharp, Delete bins it, space takes the next one.",
+            "Safe: a Delete key that is held down bins one photo, not the whole series. A second press within 0.6 seconds, or a press just as a new photo slips in, does nothing, so a photo you have not seen is never binned. Without the iPhone connected nothing is binned.",
+            "Fixed: on the Mac the line under the picture said \u{201C}binned on the iPad\u{201D}. Now the iPad and the Mac both say \u{201C}1 photo binned here\u{201D}.",
+            "Fixed: a note such as \u{201C}Photo taken\u{201D} was drawn on top of the zoom buttons of an open photo. It now sits above them.",
+            "The keys do nothing while Settings, Photos or another page lies over the screen.",
+            "Only the iPad and Mac change; the iPhone side is the same as 0.6.2. How it works is brought up to date in January.",
+        ]),
         Release(version: "0.8 (build 10)", date: "29 Dec 2026", lines: [
             "Changed: the right side of the iPad and Mac screen has two columns of buttons under three headings. Before: one column, 86 points wide, with 13 buttons in a row and nothing to tell them apart. Now: 184 points wide, the same sign and word sizes, with more air between the buttons (12 points between rows, 3 before).",
             "New: heading \u{201C}Shot\u{201D} (yellow), what the picture will be: Kind, Shape, Burst, Live, Blur and Flash; in Video the frame rate, in Time-lapse the interval.",

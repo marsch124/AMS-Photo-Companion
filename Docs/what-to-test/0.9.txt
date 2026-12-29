@@ -1,0 +1,15 @@
+0.9 - only the iPad and Mac changed; the iPhone can stay as it is.
+MAC AND IPAD
+1. Take a photo. It opens. Top right, beside Close, is the new button Bin. Press it: the photo goes, the next older one takes its place, and under the picture it says "1 photo binned" with Delete on iPhone and Keep them.
+2. Bin the last photo that is left: the open photo closes.
+3. At the bottom, beside the zoom buttons, press Sharpness: blue points show what is sharp in the photo. Press again: they go.
+4. With Sharpness on, zoom in and move the photo: the points stay on the same spots. Go to the photo before with the arrow: its own points show.
+5. Open a photo from Photos: Bin and Sharpness are there too.
+MAC
+6. Press the space bar: it takes a photo. Hold it down: still only one photo. In Video it starts and stops.
+7. With a photo open, press the Delete key: it is binned. The keys are drawn in the buttons.
+8. Open Settings and press space: nothing happens behind it.
+IPAD WITH A KEYBOARD
+9. Space takes a photo and Delete bins the open one, as on the Mac.
+BOTH
+10. What's new has 0.9. Version shows 0.9 (11).

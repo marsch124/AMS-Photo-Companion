@@ -61,6 +61,18 @@ final class ViewerRulesTests: XCTestCase {
         XCTAssertEqual(ViewerRules.flick(dx: 100, dy: 90), 0)
     }
 
+    func testAfterBinTheNextOlderTakesItsPlace() {
+        XCTAssertEqual(ViewerRules.afterBin(index: 0, count: 2), 0)   // newest binned: the next older is now first
+        XCTAssertEqual(ViewerRules.afterBin(index: 2, count: 2), 1)   // oldest binned: the one before it
+        XCTAssertNil(ViewerRules.afterBin(index: 0, count: 0))        // the only one: nothing left
+    }
+
+    func testAHeldKeyIsNotANewPress() {
+        XCTAssertTrue(ShootRules.freshPress(sinceLast: nil))
+        XCTAssertFalse(ShootRules.freshPress(sinceLast: 0.08))
+        XCTAssertTrue(ShootRules.freshPress(sinceLast: 0.9))
+    }
+
     func testZoomWords() {
         XCTAssertEqual(ViewerRules.zoomText(1), "Whole photo")
         XCTAssertEqual(ViewerRules.zoomText(2.44), "2.4×")

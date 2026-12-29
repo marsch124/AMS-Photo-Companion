@@ -51,7 +51,7 @@ final class RemoteModel {
         didSet { UserDefaults.standard.set(warningSounds, forKey: "warningSounds") }
     }
     /// The photo shown big over the live picture right now.
-    var shownPhoto: Received?
+    var shownPhoto: Received? { didSet { if shownPhoto?.id != oldValue?.id { shownSince = Date() } } }
     /// The shown photo stays until Close and can be zoomed and flicked through (0.7).
     var shownStays = false
     /// Goes up with each brand-new photo shown: the viewer goes back to the whole photo.
@@ -72,6 +72,9 @@ final class RemoteModel {
     /// 0.6 Ghost: a photo shown see-through over the live picture (remote only).
     var ghost: URL?
     var ghostOpacity = 0.35
+    @ObservationIgnored private var lastSignal: [String: Date] = [:]
+    /// When the open photo last changed (0.9: Bin waits a moment after a change).
+    @ObservationIgnored private var shownSince = Date.distantPast
     /// 0.6 Keep or bin: photos kept in this session.
     var kept: Set<UUID> = []
     @ObservationIgnored private let ghostFolder: URL = {
@@ -329,6 +332,52 @@ final class RemoteModel {
         photos.removeAll { $0.id == photo.id }
         if shownPhoto?.id == photo.id { shownPhoto = nil }
         send(.binPhotos([photo.name]))
+    }
+
+    /// 0.9 Bin in an open photo: its copy here goes and the iPhone is told, as in Sort. The next older photo takes
+    /// its place (after the oldest, the one before it); with none left the open photo closes. Returns that photo.
+    /// Nothing is binned (the same photo comes back) when the key is only held down, when the press comes
+    /// within 0.6 s of the one before or of this photo coming on show (a second press, or a burst photo that
+    /// slipped in, must never bin a photo not yet seen), or when the iPhone is not connected and could not be told.
+    @discardableResult
+    func binAndStep(_ photo: Received) -> Received? {
+        guard let i = photos.firstIndex(where: { $0.id == photo.id }) else { return nil }
+        let wasOpen = shownStays && shownPhoto?.id == photo.id
+        guard fresh("bin", timed: true) else { return photo }
+        if wasOpen, !ShootRules.freshPress(sinceLast: Date().timeIntervalSince(shownSince)) { return photo }
+        guard connected else { show("Not binned: the iPhone is not connected"); return photo }
+        bin(photo)
+        let next = ViewerRules.afterBin(index: i, count: photos.count).map { photos[$0] }
+        if wasOpen {
+            if let next { shownPhoto = next } else { hideShownPhoto() }
+        }
+        return next
+    }
+
+    /// 0.9 The space bar is the shutter: the same as one tap on it (never the hold). A key that is held down
+    /// does not take a second photo, and it does nothing while a sheet covers the screen.
+    func spaceShutter() {
+        #if os(macOS)
+        guard fresh("space", timed: false) else { return }
+        #else
+        guard fresh("space", timed: true) else { return }
+        #endif
+        guard !Front.covered else { return }
+        guard connected else { show("Connect your iPhone first"); return }
+        send(.shutter)
+    }
+
+    /// A new press of a key or button, not a held key repeating itself. The Mac says which signals are repeats;
+    /// `timed` also asks for 0.6 s since the key's last signal (all the iPad has to go by).
+    private func fresh(_ key: String, timed: Bool) -> Bool {
+        #if os(macOS)
+        if let e = NSApp.currentEvent, e.type == .keyDown, e.isARepeat { return false }
+        #endif
+        guard timed else { return true }
+        let now = Date()
+        let since = lastSignal[key].map { now.timeIntervalSince($0) }
+        lastSignal[key] = now
+        return ShootRules.freshPress(sinceLast: since)
     }
 
     // MARK: demo (invented values, no iPhone)

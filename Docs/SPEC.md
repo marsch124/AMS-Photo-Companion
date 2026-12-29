@@ -93,6 +93,12 @@ Slides in from the right; "Done" closes it; every change applies at once. Each v
 - The Timer applies to photos only.
 - Timer menu (0.5): next to Off, 3 s and 10 s, a switch "Light blinks before the shot" (see 3.6e).
 
+### 3.6a2 The space bar (0.9)
+- On the Mac and on an iPad with a keyboard, Space does what one tap on the shutter does (`RemoteModel.spaceShutter` → `shutter`): a photo, or start/stop of a video or time-lapse. Never the hold (3 s timer).
+- A held key takes one photo: on the Mac a repeated key signal is ignored; on the iPad a signal counts only 0.6 s or more after the one before (`ShootRules.freshPress`, `keyGap`), so two presses faster than that count once. Limit: an iPad whose keyboard is set to wait longer than 0.6 s before a held key repeats takes one more photo (or bins one more) when the key is held that long.
+- Space and Delete (3.6g) do nothing while a sheet (Settings, Photos, Setups, a name box) lies over the screen (`Front.covered`). Not connected: the note "Connect your iPhone first".
+- Under the shutter ring the key "space" is drawn when a keyboard is there.
+
 ### 3.6b Picture shapes (0.2)
 - Shapes: 4:3 (the camera's own full picture), 16:9 and 1:1 (cut from the middle). The button cycles 4:3 → 16:9 → 1:1 → 4:3.
 - The shape follows the picture: an upright picture in 16:9 is tall (9:16); in 1:1 it is square either way.
@@ -149,6 +155,17 @@ Slides in from the right; "Done" closes it; every change applies at once. Each v
   - Zoom and position are kept from photo to photo (to compare one spot across shots); a brand-new photo resets them.
   - The file is read off the main thread, turned upright: first a copy of at most 1600 dots on the long side, 0.15 s later the full one, capped at 6048 dots on the long side (a 48-megapixel photo is shown as about 27). One photo is read at a time (`PhotoDecoder`); a photo stepped past before its turn is skipped. The photo before stays on show until the new one is read. A file that cannot be read shows "This photo cannot be shown here. It is in the iPhone's Photos."
 - Only the iPad/Mac side changed in 0.7; no new message, any iPhone version from 0.6 works.
+- 0.9 Bin in the open photo: a "Bin" button (trash sign, the word, and the key ⌫ when a keyboard is there; white on a dark capsule with a white outline, 28 pt high) sits 12 pt left of Close. It calls `RemoteModel.binAndStep`: the copy on this device is removed and `binPhotos` is sent, as in Sort (3.6s) — the iPhone lists the photo and asks before deleting. Then `ViewerRules.afterBin(index:count:)` picks the photo shown next: the next older one (it now has the binned one's place); after the oldest, the one before it; none left = the open photo closes. Key: Delete (⌫), no modifier. No question is asked first, because nothing is deleted on the iPhone until "Delete" is pressed there or "Delete on iPhone" in the strip; "Keep them" takes the photo off that list (its copy on the iPad/Mac does not come back in this session).
+  - Bin does nothing (the photo stays) when the key is only held down (Mac: repeated key signals are ignored), when the press comes within 0.6 s (`ShootRules.keyGap`) of the Bin before or of this photo coming on show — so a second press, or a burst photo that slipped in, never bins a photo not yet seen — and when the iPhone is not connected (note "Not binned: the iPhone is not connected"; in the big photo from Photos the button is then grey).
+  - While Photos or Settings lies over the open photo, its Delete and arrow keys rest, so the page's own keys win.
+  - The strip under the picture says "1 photo binned here" on the iPad and Mac (`BinRules.lineHere`; before 0.9 the Mac also said "on the iPad"). The iPhone's own line is unchanged.
+  - A note ("Photo taken" …) sits 84 pt up while a photo is open, above the zoom bar and the "Nothing sharp found" pill.
+  - In a view narrower than 460 pt (Pro open on an upright iPad) the "2 of 7" pill moves to the top left, clear of Bin and Close.
+- 0.9 Sharpness marks on the open photo: the button "Sharpness" (half-filled triangle + the word) in the bottom bar, right of the zoom buttons behind a thin line. On = words in the marks' colour on a light capsule; the choice is kept (`viewerSharp`, this device). The marks use the colour chosen in Helpers (`peakColour`, blue at first) and mean the same as on the live picture: a sharp edge.
+  - How: the copy on show is drawn grey at up to 1920 dots on the long side (`SharpFinder`), `Analysis.stillSharp` looks for a brightness jump over `edgeLevel` (the live picture's rule) at that size and sets a mark in a mask half as wide and high (960) where any of the four fine points is an edge. So a slightly soft photo gets few marks. Found off the main thread, one photo at a time, again for the quick small copy and for the full one; while it works the triangle is a small spinner. Marks of another copy are never drawn over a photo.
+  - The marks are drawn over the photo with the same size and position, so they zoom and move with it. Shown smaller than the marks were found, they are smoothed so thin lines do not drop out; otherwise they are drawn as crisp points.
+  - Fewer marks than 1 point in 5 000 (`Analysis.nothingSharp`): no marks, and a pill "Nothing sharp found" just above the bottom bar.
+- 0.9 Keys are shown inside their buttons when a keyboard is there (`Keys.present`: always on the Mac; on the iPad when a hardware keyboard is connected).
 
 ### 3.6h Hands-free (0.5)
 - Button "Hands-free" with two switches, both off at first: "Say cheese" (`Command.cheese(Bool)`) and "Raise a hand" (`Command.raiseHand(Bool)`). The button shows a light capsule when either is on (like Burst and Live Photo). Photo mode only; nothing happens while a video records.
@@ -234,6 +251,7 @@ Slides in from the right; "Done" closes it; every change applies at once. Each v
 ### 3.7 Photos
 - Every photo is saved in the iPhone's Photos; a full copy is sent to the iPad/Mac right away (thumbnail in the column). A short note "Saved in the iPhone's Photos" shows for a few seconds.
 - Photos page: this session's photos only; tap one to open it big; full-colour Kodak yellow "Save to Photos" (red words) and Share.
+- 0.9: the big photo there has the same "Bin" button top right on the photo (`BinButton`; same rule and key as 3.6g; after the last photo the page closes; grey while the iPhone is not connected) and the Sharpness button.
 - 0.7: the big photo there is the same view as 3.6g (zoom, move, arrows, "2 of 7"); the title is the name of the photo on show, and Save to Photos, Share and "Use as ghost" act on that photo.
 - Session copies live in the app's own folder on the iPad/Mac. A new session starts when the app is connected afresh; old copies are cleared then unless saved.
 
@@ -244,7 +262,7 @@ Slides in from the right; "Done" closes it; every change applies at once. Each v
 
 ## 5. Settings
 Gear with the word "Settings". Contains:
-- Version line "Version 0.8 (10)".
+- Version line "Version 0.9 (11)".
 - How it works (parts: Connect, The live picture, Taking pictures, Photo kinds, Steady shots, Background blur, Hands-free, Movement shutter, Follow focus, Say where to stand, Setups, Ghost, Stream Deck, Helpers, Pro, Video, Your photos, Keep or bin, On the iPhone, Good to know; each one picture, day and night, and a few one-sentence lines).
 - What's new (every version, newest first).
 - Signs in this app.

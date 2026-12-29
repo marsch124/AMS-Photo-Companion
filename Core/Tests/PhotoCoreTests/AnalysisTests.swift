@@ -31,6 +31,24 @@ final class AnalysisTests: XCTestCase {
         XCTAssertTrue((0..<64).allSatisfy { !OverlayFrame.bit(flat.peaking, $0) })
     }
 
+    func testStillSharpMarksAHardEdgeNotASoftSlope() {
+        let w = 40, h = 20
+        // Left half black, right half white: a hard edge down the middle.
+        var hard = [UInt8](repeating: 0, count: w * h)
+        for y in 0..<h { for x in 20..<w { hard[y * w + x] = 255 } }
+        let f = Analysis.stillSharp(gray: hard, width: w, height: h)
+        XCTAssertEqual(f.width, 20); XCTAssertEqual(f.height, 10)
+        XCTAssertTrue(OverlayFrame.bit(f.peaking, 5 * 20 + 10))
+        XCTAssertFalse(OverlayFrame.bit(f.peaking, 5 * 20 + 3))
+        XCTAssertFalse(Analysis.nothingSharp(marks: Analysis.marks(in: f.peaking), points: 200))
+        // The same step spread over the whole width: soft, no marks.
+        var soft = [UInt8](repeating: 0, count: w * h)
+        for y in 0..<h { for x in 0..<w { soft[y * w + x] = UInt8(x * 6) } }
+        let s = Analysis.stillSharp(gray: soft, width: w, height: h)
+        XCTAssertEqual(Analysis.marks(in: s.peaking), 0)
+        XCTAssertTrue(Analysis.nothingSharp(marks: 0, points: 200))
+    }
+
     func testWorkSizeKeepsAspect() {
         XCTAssertTrue(Analysis.workSize(width: 1920, height: 1080) == (320, 180))
         XCTAssertTrue(Analysis.workSize(width: 1080, height: 1440) == (240, 320))

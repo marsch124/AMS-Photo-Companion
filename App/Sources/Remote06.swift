@@ -166,7 +166,7 @@ struct Strip06: View {
                 .onAppear { blurValue = b }
             }
             if let n = s.binned, n > 0 {
-                row(BinRules.line(n), symbol: "trash", tint: .white, id: "binnedLine") {
+                row(BinRules.lineHere(n), symbol: "trash", tint: .white, id: "binnedLine") {
                     small("Delete on iPhone", id: "deleteBinned") { model.send(.deleteBinned) }
                     small("Keep them", id: "keepBinned") { model.send(.keepBinned) }
                 }

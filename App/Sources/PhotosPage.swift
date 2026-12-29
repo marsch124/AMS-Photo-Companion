@@ -65,6 +65,7 @@ struct PhotosPage: View {
                 }
             }
             .sheet(item: $open) { p in PhotoBig(model: model, photo: p) }
+            .onAppear { if ProcessInfo.processInfo.arguments.contains("-demoBig") { open = model.photos.first } }  // check picture
             .sheet(isPresented: $sorting) { SortPage(model: model) }
         }
         #if os(macOS)
@@ -87,6 +88,15 @@ struct PhotoBig: View {
     var body: some View {
         NavigationStack {
             PhotoViewer(model: model, photo: photo) { photo = $0 }
+                // 0.9: Bin here too, top right on the photo as over the live picture; the next photo takes its
+                // place, the last one closes the page. Without the iPhone it could not be told: grey.
+                .overlay(alignment: .topTrailing) {
+                    BinButton(off: !model.connected) {
+                        if let next = model.binAndStep(photo) { photo = next } else { dismiss() }
+                    }
+                    .padding(8)
+                    .accessibilityIdentifier("bigBin")
+                }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(.black)
                 .navigationTitle(photo.name)

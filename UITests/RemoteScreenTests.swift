@@ -41,6 +41,14 @@ final class RemoteScreenTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["2 of 3"].waitForExistence(timeout: 3))
         XCTAssertTrue(app.staticTexts["1.5×"].exists, "the zoom is kept from photo to photo")
         XCTAssertTrue(app.buttons["viewerNewer"].exists)
+        // 0.9: sharpness marks on and off, and Bin: the next photo takes the binned one's place.
+        let sharp = app.buttons["viewerSharp"]
+        XCTAssertTrue(sharp.exists)
+        let before = sharp.value as? String
+        sharp.tap()
+        XCTAssertNotEqual(sharp.value as? String, before)
+        app.buttons["viewerBin"].tap()
+        XCTAssertTrue(app.staticTexts["2 of 2"].waitForExistence(timeout: 3))
         app.buttons["viewerClose"].tap()
         XCTAssertTrue(app.buttons["viewerClose"].waitForNonExistence(timeout: 3))
         XCTAssertTrue(app.buttons["shutterButton"].exists)

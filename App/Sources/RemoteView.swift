@@ -112,7 +112,10 @@ struct LivePicture: View {
             .overlay { middle }
             .overlay { ShownPhotoView(model: model, proOpen: proOpen) }
             .overlay(alignment: .bottom) {
-                if let n = model.note { Pill(text: n).padding(.bottom, 12).transition(.opacity) }
+                // Above the open photo's zoom bar, not on it (0.9).
+                if let n = model.note {
+                    Pill(text: n).padding(.bottom, model.shownStays && model.shownPhoto != nil ? 84 : 12).transition(.opacity)
+                }
             }
         }
         .clipped()
@@ -404,6 +407,12 @@ struct SideColumn: View {
                 photos.padding(.leading, 10).padding(.top, 14)
                 ShutterButton(state: s) { model.send(.shutter) } hold: { model.send(.timedShutter(ShootRules.holdTimer)) }
                     .frame(maxWidth: .infinity)
+                    // 0.9: the space bar is the shutter (the ring itself is not a button a key can press).
+                    .background {
+                        Button("Take photo") { model.spaceShutter() }
+                            .keyboardShortcut(.space, modifiers: [])
+                            .opacity(0).allowsHitTesting(false).accessibilityHidden(true)
+                    }
             }
             ModeSwitch(mode: s.mode, locked: s.recording || s.timelapse.running) { model.send(.mode($0)) }
                 .padding(.top, 6)
@@ -725,6 +734,7 @@ struct ShutterButton: View {
         let running = state.recording || state.timelapse.running
         VStack(spacing: 3) {
             ring
+            if Keys.shared.present { KeyCap(text: "space").foregroundStyle(.white.opacity(0.9)).accessibilityIdentifier("shutterKey") }
             Text("Hold: \(ShootRules.holdTimer) s timer")
                 .font(.caption2.weight(.semibold))
                 .foregroundStyle(Theme.timer)
