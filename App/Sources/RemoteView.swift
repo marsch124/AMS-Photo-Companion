@@ -28,7 +28,7 @@ struct RemoteView: View {
     private var live: some View {
         HStack(spacing: 0) {
             VStack(spacing: 0) {
-                LivePicture(model: model)
+                LivePicture(model: model, proOpen: showPro)
                 Strip06(model: model)
                 BottomBar(model: model)
             }
@@ -50,6 +50,7 @@ struct RemoteView: View {
 
 struct LivePicture: View {
     @Bindable var model: RemoteModel
+    var proOpen = false
     @State private var focusAt: CGPoint?
     @State private var zoomStart: Double?
 
@@ -109,7 +110,7 @@ struct LivePicture: View {
                 }
                 .onEnded { _ in zoomStart = nil })
             .overlay { middle }
-            .overlay { ShownPhotoView(model: model) }
+            .overlay { ShownPhotoView(model: model, proOpen: proOpen) }
             .overlay(alignment: .bottom) {
                 if let n = model.note { Pill(text: n).padding(.bottom, 12).transition(.opacity) }
             }
@@ -360,12 +361,14 @@ struct SideColumn: View {
     @Binding var showPro: Bool
     @Binding var showPhotos: Bool
     @Binding var showSettings: Bool
+    /// 0.7: 86 wide (was 92) — just wide enough for "Hold: 3 s timer" under the shutter.
+    static let width: CGFloat = 86
 
     var body: some View {
         let s = model.state
         GeometryReader { geo in
         ScrollView(.vertical, showsIndicators: false) {
-        VStack(spacing: 10) {
+        VStack(spacing: 3) {
             ColumnButton(symbol: "gearshape", word: "Settings") { showSettings = true }
                 .accessibilityIdentifier("settingsButton")
             Divider().overlay(.white.opacity(0.2))
@@ -379,6 +382,7 @@ struct SideColumn: View {
                             tint: s.flash == .off ? .white : Theme.flash)
             }
             .disabled(!s.flashAvailable)
+            .columnMenu()
             .accessibilityIdentifier("flashButton")
             Menu {
                 Picker("Timer", selection: Binding(get: { s.timer }, set: { model.send(.timer($0)) })) {
@@ -394,6 +398,7 @@ struct SideColumn: View {
                 ColumnLabel(symbol: "timer", word: s.timer == 0 ? "Timer" : "\(s.timer) s", tint: s.timer == 0 ? .white : Theme.timer,
                             on: s.framingGuide == true)
             }
+            .columnMenu()
             .accessibilityIdentifier("timerButton")
             if s.mode == .photo {
                 ColumnButton(symbol: "square.stack.3d.up", word: "Burst", on: s.burst) { model.send(.burst(!s.burst)) }
@@ -420,6 +425,7 @@ struct SideColumn: View {
                         ColumnLabel(symbol: kind.symbol, word: kind.short, on: kind.isSeries)
                     }
                     .disabled(s.series != nil)
+                    .columnMenu()
                     .accessibilityIdentifier("kindButton")
                 }
                 if s.cheese != nil {
@@ -429,6 +435,7 @@ struct SideColumn: View {
                     } label: {
                         ColumnLabel(symbol: "hand.raised", word: "Hands-free", on: s.cheese == true || s.raiseHand == true)
                     }
+                    .columnMenu()
                     .accessibilityIdentifier("handsFreeButton")
                 }
             }
@@ -465,6 +472,7 @@ struct SideColumn: View {
                     ColumnLabel(symbol: "film", word: "\(s.frameRate ?? 30) fps", on: FrameRateRules.isSlowMotion(s.frameRate ?? 30))
                 }
                 .disabled(s.recording)
+                .columnMenu()
                 .accessibilityIdentifier("frameRateMenu")
             }
             if s.mode != .video {
@@ -481,14 +489,15 @@ struct SideColumn: View {
                                 tint: Theme.timer)
                 }
                 .disabled(s.timelapse.running)
+                .columnMenu()
                 .accessibilityIdentifier("intervalButton")
             }
             HelpersMenu(model: model)
             SetupsMenu(model: model)
-            Spacer(minLength: 4)
+            Spacer(minLength: 2)
             ShutterButton(state: s) { model.send(.shutter) } hold: { model.send(.timedShutter(ShootRules.holdTimer)) }
             ModeSwitch(mode: s.mode, locked: s.recording || s.timelapse.running) { model.send(.mode($0)) }
-            Spacer(minLength: 4)
+            Spacer(minLength: 2)
             Button { showPro.toggle() } label: {
                 Text("Pro")
                     .font(.subheadline.weight(.bold))
@@ -514,12 +523,12 @@ struct SideColumn: View {
             .accessibilityIdentifier("photosButton")
         }
         .foregroundStyle(.white)
-        .padding(.vertical, 12)
-        .frame(width: 92)
+        .padding(.vertical, 6)
+        .frame(width: SideColumn.width)
         .frame(minHeight: geo.size.height)
         }
         }
-        .frame(width: 92)
+        .frame(width: SideColumn.width)
         .background(Color(white: 0.07))
     }
 }
@@ -531,14 +540,27 @@ struct ColumnLabel: View {
     /// Switched on (burst, Live Photo): a light circle behind the sign.
     var on = false
     var body: some View {
-        VStack(spacing: 2) {
-            Image(systemName: symbol).font(.title3).frame(width: 34, height: 28)
+        // 0.7: same sign and word sizes, less air: the sign's box is 22 high (was 28), nothing between sign and word.
+        VStack(spacing: 0) {
+            Image(systemName: symbol).font(.title3).frame(width: 34, height: 22)
                 .background(on ? Color.white.opacity(0.28) : .clear, in: Capsule())
             Text(word).font(.caption2).lineLimit(1).minimumScaleFactor(0.7)
         }
         .foregroundStyle(tint)
-        .frame(width: 70)
+        .frame(width: 80)
         .contentShape(Rectangle())
+    }
+}
+
+extension View {
+    /// 0.7: on the Mac a menu drew its own grey button with the sign beside the word (Flash, Timer, Normal …),
+    /// unlike Burst or Live next to it. This keeps our own look — sign above word — on the Mac too.
+    @ViewBuilder func columnMenu() -> some View {
+        #if os(macOS)
+        self.menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden)
+        #else
+        self
+        #endif
     }
 }
 
@@ -591,6 +613,7 @@ struct HelpersMenu: View {
         } label: {
             ColumnLabel(symbol: "square.grid.3x3", word: "Helpers")
         }
+        .columnMenu()
         .accessibilityIdentifier("helpersButton")
     }
 }
@@ -646,13 +669,13 @@ struct ModeSwitch: View {
     let locked: Bool
     let pick: (CaptureMode) -> Void
     var body: some View {
-        VStack(spacing: 4) {
+        VStack(spacing: 1) {
             ForEach(CaptureMode.allCases, id: \.self) { m in
                 Button { pick(m) } label: {
                     Text(m.title)
                         .font(.caption.weight(m == mode ? .bold : .regular))
                         .foregroundStyle(m == mode ? .white : .white.opacity(0.55))
-                        .frame(width: 80, height: 22)
+                        .frame(width: 78, height: 20)
                         .background(m == mode ? Color.white.opacity(0.18) : .clear, in: Capsule())
                 }
                 .buttonStyle(.plain)

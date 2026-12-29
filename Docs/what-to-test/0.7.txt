@@ -1,0 +1,14 @@
+0.7 - only the iPad and Mac changed; the iPhone can stay as it is.
+MAC
+1. Right column: Flash, Timer, Normal, Hands-free, Helpers and Setups now look like Burst and Live (sign above, word under) - no grey boxes. Click each: its menu still opens.
+2. The column is tighter: Settings down to Photos shows without scrolling in a normal window.
+3. Take a photo: it stays over the live picture. Turn the scroll wheel (or pinch on the trackpad) to zoom, drag to move, double-click for real size and back. Escape or the yellow Close closes it.
+4. Take two more: left/right arrow keys go through them, the pill says "2 of 3". Zoom in on one, press an arrow: the next photo shows the same spot.
+5. Photos > open one: the same zoom and arrows there.
+IPAD
+6. Right column is tighter, same sign and word sizes.
+7. Take a photo: it stays open. Pinch to zoom, drag to move, double-tap for real size. + and - at the bottom. Close is top right.
+8. With the whole photo showing, flick left and right to go through the photos.
+9. You can keep shooting while a photo is open: the new one takes its place.
+BOTH
+10. Settings > After each photo: Keep it open / Show for 2 s / Don't show. What's new has 0.7. Version shows 0.7 (9).

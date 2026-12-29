@@ -22,4 +22,27 @@ final class RemoteScreenTests: XCTestCase {
         app.buttons["proButton"].tap()
         XCTAssertTrue(app.buttons["allAuto"].waitForExistence(timeout: 5))
     }
+
+    /// 0.7: the photo that stays open over the live picture — Close, the arrow to the older photo, zoom.
+    func testOpenPhotoHasCloseArrowsAndZoom() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-demo", "-demoShowPhoto"]
+        app.launch()
+        #if os(iOS)
+        if UIDevice.current.userInterfaceIdiom == .phone { throw XCTSkip("the iPhone is the camera") }
+        #endif
+        XCTAssertTrue(app.buttons["viewerClose"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["1 of 3"].exists)
+        XCTAssertFalse(app.buttons["viewerNewer"].exists)
+        XCTAssertTrue(app.staticTexts["Whole photo"].waitForExistence(timeout: 5))
+        app.buttons["viewerZoomIn"].tap()
+        XCTAssertTrue(app.staticTexts["1.5×"].waitForExistence(timeout: 3))
+        app.buttons["viewerOlder"].tap()
+        XCTAssertTrue(app.staticTexts["2 of 3"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["1.5×"].exists, "the zoom is kept from photo to photo")
+        XCTAssertTrue(app.buttons["viewerNewer"].exists)
+        app.buttons["viewerClose"].tap()
+        XCTAssertTrue(app.buttons["viewerClose"].waitForNonExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["shutterButton"].exists)
+    }
 }

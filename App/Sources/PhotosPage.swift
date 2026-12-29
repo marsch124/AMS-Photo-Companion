@@ -75,13 +75,18 @@ struct PhotosPage: View {
 
 struct PhotoBig: View {
     let model: RemoteModel
-    let photo: RemoteModel.Received
+    /// The photo on show; the arrows change it (0.7).
+    @State private var photo: RemoteModel.Received
     @Environment(\.dismiss) private var dismiss
+
+    init(model: RemoteModel, photo: RemoteModel.Received) {
+        self.model = model
+        _photo = State(initialValue: photo)
+    }
 
     var body: some View {
         NavigationStack {
-            (PlatformImage.load(photo.url) ?? Image(systemName: "photo"))
-                .resizable().scaledToFit()
+            PhotoViewer(model: model, photo: photo) { photo = $0 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(.black)
                 .navigationTitle(photo.name)

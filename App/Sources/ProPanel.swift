@@ -3,6 +3,7 @@ import SwiftUI
 
 /// The Pro panel: ISO, shutter speed, white balance, focus and RAW. Each has Auto; changes apply at once.
 struct ProPanel: View {
+    static let width: CGFloat = 300
     @Bindable var model: RemoteModel
     @Binding var shown: Bool
 
@@ -65,7 +66,7 @@ struct ProPanel: View {
             }
         }
         .padding(14)
-        .frame(width: 300)
+        .frame(width: ProPanel.width)
         .frame(maxHeight: .infinity)
         .background(.regularMaterial)
         .accessibilityIdentifier("proPanel")

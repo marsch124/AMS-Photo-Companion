@@ -2,8 +2,8 @@ import Foundation
 
 /// The single source for the version the app shows, "What's new", "How it works" and "Signs in this app".
 public enum Guide {
-    public static let appVersion = "0.6.2"
-    public static let build = "8"
+    public static let appVersion = "0.7"
+    public static let build = "9"
 
     public struct Release: Identifiable, Sendable {
         public let version: String
@@ -33,6 +33,21 @@ public enum Guide {
     }
 
     public static let releases: [Release] = [
+        Release(version: "0.7 (build 9)", date: "29 Dec 2026", lines: [
+            "Changed: the right column on the iPad and Mac is tighter. Before: every button took about 53 points of height (10 points of air between buttons), so in a Mac window the mode switch, Pro and Photos fell off the bottom and you had to scroll. Now: about 38 points each (3 points between buttons), with the same sign and word sizes. Settings down to Photos fits in a window 800 points high.",
+            "Changed: the column is 86 points wide (was 92), so the live picture gets 6 points more.",
+            "Fixed: on the Mac, Flash, Timer, Kind, Hands-free, Frame rate, Helpers and Setups were drawn as grey boxes with the sign beside the word and a small arrow, and \u{201C}Hands-free\u{201D} was cut to \u{201C}Hands\u{2026}\u{201D}. Now they look like Burst and Live: the sign above, the word under it. A click opens the same menu as before.",
+            "New: a new photo stays open. Before: each photo showed over the live picture for 2 seconds and was gone. Now: it stays until you press the yellow Close button (Escape on the Mac). The shutter stays free, so you can keep shooting; each new photo takes the place of the one on show.",
+            "New: the open photo steps aside when the live picture is needed. It closes by itself when a countdown, a video, a time-lapse or a series (HDR, Focus stack, Night) starts, and when you switch on Pick white, Follow or the Movement box. With Pro open it moves left, so Close and the arrow stay in view.",
+            "New: zoom into the photo to check that it is sharp. Pinch with two fingers, press + or \u{2212} at the bottom, double-tap (whole photo and real size in turn), or turn the scroll wheel on the Mac. Drag to move the photo. The words at the bottom say \u{201C}Whole photo\u{201D} or the zoom, for example \u{201C}2.3\u{00D7}\u{201D}; it goes up to 12\u{00D7}.",
+            "New: flick through this session\u{2019}s photos without leaving the big view. Press the arrows at the left and right edge, use the arrow keys, or flick sideways while the whole photo shows. The pill at the top says where you are, for example \u{201C}2 of 7\u{201D}; 1 is the newest.",
+            "New: zoom and position are kept when you go to the next photo, so you can compare the same spot across several shots. A brand-new photo starts at the whole photo again.",
+            "Changed: Photos has the same big view. Before: a photo opened fitted to the window, with no zoom and no way to the next one. Now: zoom, move and the arrows work there too; Save to Photos, Share and Use as ghost act on the photo on show.",
+            "Changed: Settings has \u{201C}After each photo\u{201D} with three choices: Keep it open (new, chosen at first), Show for 2 s (as before), Don\u{2019}t show. Before: one switch \u{201C}Show each photo for 2 s\u{201D}. If you had switched that off, it stays off.",
+            "Changed: the big view reads large photos in the background, first a quick small copy, then the full one, so the screen does not stop while a 48-megapixel photo opens. Very large photos are shown at up to 6048 dots on the long side.",
+            "Only the iPad and Mac change. The iPhone side is the same as 0.6.2, so it does not matter which of the two the iPhone runs.",
+            "How it works still describes 2 seconds; it is brought up to date in January with the other apps.",
+        ]),
         Release(version: "0.6.2 (build 8)", date: "8 Dec 2026", lines: [
             "New: How it works starts with a line, \u{201C}Course: learn it with a practice screen\u{201D}, that opens this app\u{2019}s course in the browser. Before: the guide began with the first part. Now: tap the first line and a practice screen opens where you try every part without touching your own settings or photos.",
             "Nothing else changes. Your settings and photos are untouched.",

@@ -40,9 +40,11 @@ final class RemoteModel {
     var shutterSound = UserDefaults.standard.object(forKey: "shutterSound") as? Bool ?? true {
         didSet { UserDefaults.standard.set(shutterSound, forKey: "shutterSound") }
     }
-    /// Show each new photo big over the live picture for 2 s (0.5).
-    var showEachPhoto = UserDefaults.standard.object(forKey: "showEachPhoto") as? Bool ?? true {
-        didSet { UserDefaults.standard.set(showEachPhoto, forKey: "showEachPhoto") }
+    /// What happens with each new photo (0.7): it stays open until Close, shows for 2 s, or is not shown.
+    /// Before 0.7 this was the switch "Show each photo for 2 s" (`showEachPhoto`): off stays off, on becomes "stay".
+    var afterPhoto = AfterPhoto.stored(raw: UserDefaults.standard.string(forKey: "afterPhoto"),
+                                       oldSwitch: UserDefaults.standard.object(forKey: "showEachPhoto") as? Bool) {
+        didSet { UserDefaults.standard.set(afterPhoto.rawValue, forKey: "afterPhoto") }
     }
     /// A warning sound when the iPhone's battery is low or it gets hot (0.5).
     var warningSounds = UserDefaults.standard.object(forKey: "warningSounds") as? Bool ?? true {
@@ -50,20 +52,23 @@ final class RemoteModel {
     }
     /// The photo shown big over the live picture right now.
     var shownPhoto: Received?
+    /// The shown photo stays until Close and can be zoomed and flicked through (0.7).
+    var shownStays = false
+    /// Goes up with each brand-new photo shown: the viewer goes back to the whole photo.
+    var shownArrivals = 0
     @ObservationIgnored private var shownToken = UUID()
-    @ObservationIgnored private var shownPinned = false
     @ObservationIgnored private var batteryWarned = false
     /// The saved setups (iCloud, mirrored on the device).
     @ObservationIgnored let setupStore = SetupStore()
     /// Goes up once per photo taken; the live picture blinks white on each change.
     var blinks = 0
     /// Pro › Pick white: the next tap on the picture sets the white balance instead of the focus (0.5).
-    var pickingWhite = false
+    var pickingWhite = false { didSet { if pickingWhite { hideShownPhoto() } } }
     @ObservationIgnored private var hadState = false
     /// 0.6 Movement shutter: drag a box on the picture.
-    var drawingMotion = false
+    var drawingMotion = false { didSet { if drawingMotion { hideShownPhoto() } } }
     /// 0.6 Follow focus: the next tap on the picture is what focus follows.
-    var following = false
+    var following = false { didSet { if following { hideShownPhoto() } } }
     /// 0.6 Ghost: a photo shown see-through over the live picture (remote only).
     var ghost: URL?
     var ghostOpacity = 0.35
@@ -161,6 +166,7 @@ final class RemoteModel {
             hadState = false
             display.clear()
             overlay = nil
+            hideShownPhoto()
             // Try again by itself after a short drop.
             if !userDisconnected, let n = name, let f = found.first(where: { $0.name == n }) {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
@@ -184,6 +190,11 @@ final class RemoteModel {
                 let shots = ShootRules.newShots(old: old, new: s)
                 hadState = true
                 state = s
+                // A photo kept open gives way when the live picture is needed: a countdown, a video,
+                // a time-lapse, or a series being taken (0.7).
+                // Only at the moment it starts: the photo a series or a timer ends with must stay.
+                let busy: (CameraState) -> Bool = { $0.countdown != nil || $0.recording || $0.timelapse.running || $0.series != nil }
+                if shownStays, shownPhoto != nil, busy(s), !(old.map(busy) ?? false) { hideShownPhoto() }
                 warnIfNeeded(old: old, new: s)
                 if shots > 0 { shutterClick(shots) }
             case let .note(t)?: show(t)
@@ -202,21 +213,34 @@ final class RemoteModel {
         }
     }
 
-    /// A new photo over the live picture for 2 s; a newer one replaces it and restarts the 2 s.
+    /// A new photo over the live picture: until Close (0.7), or for 2 s. A newer one replaces it.
     private func showBig(_ photo: Received) {
-        guard showEachPhoto, !state.timelapse.running else { return }
+        guard afterPhoto != .off, !state.timelapse.running else { return }
+        // Not while the live picture is needed (0.7): a tap or box is being asked for, or a countdown or video runs.
+        // The photo is in Photos all the same.
+        guard !pickingWhite, !drawingMotion, !following, state.countdown == nil, !state.recording else { return }
         let token = UUID()
         shownToken = token
+        shownArrivals += 1
+        shownStays = afterPhoto == .stay
         withAnimation(.easeOut(duration: 0.15)) { shownPhoto = photo }
+        guard !shownStays else { return }
         DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
-            guard let self, self.shownToken == token, !self.shownPinned else { return }
+            guard let self, self.shownToken == token, !self.shownStays else { return }
             withAnimation(.easeIn(duration: 0.4)) { self.shownPhoto = nil }
         }
     }
 
+    /// The arrows in the open photo: another photo of this session takes its place.
+    func showNeighbour(_ photo: Received) {
+        guard shownStays else { return }
+        shownPhoto = photo
+    }
+
     func hideShownPhoto() {
+        guard shownPhoto != nil || shownStays else { return }
         shownToken = UUID()
-        shownPinned = false
+        shownStays = false
         withAnimation(.easeIn(duration: 0.2)) { shownPhoto = nil }
     }
 
@@ -347,7 +371,7 @@ final class RemoteModel {
         }
         let args = ProcessInfo.processInfo.arguments
         helpers = Helpers()  // the demo always starts from the standard helpers
-        if args.contains("-demoShowPhoto"), let first = photos.first { shownPhoto = first; shownPinned = true }
+        if args.contains("-demoShowPhoto"), let first = photos.first { shownPhoto = first; shownStays = true }
         if args.contains("-demoSharp") { helpers.peaking = true }
         if args.contains("-demoShape") { state.shape = .sixteenNine }
         if args.contains("-demoRecording") { state.mode = .video; state.recording = true; state.recordingSeconds = 42 }

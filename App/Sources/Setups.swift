@@ -65,6 +65,7 @@ struct SetupsMenu: View {
         } label: {
             ColumnLabel(symbol: "rectangle.stack", word: "Setups")
         }
+        .columnMenu()
         .accessibilityIdentifier("setupsButton")
         .sheet(isPresented: $saving) {
             SetupNameSheet(title: "Save setup", name: "") { name in
@@ -184,9 +185,29 @@ struct EditSetupsSheet: View {
 /// The photo that just arrived, big over the live picture; a tap hides it.
 struct ShownPhotoView: View {
     let model: RemoteModel
+    /// The Pro panel covers the right 300 points of the picture: the open photo keeps clear of it.
+    var proOpen = false
 
     var body: some View {
-        if let p = model.shownPhoto {
+        if let p = model.shownPhoto, model.shownStays {
+            // 0.7: stays until Close; zoom, move, and the arrows for the photos before it.
+            PhotoViewer(model: model, photo: p, fresh: model.shownArrivals) { model.showNeighbour($0) }
+                .overlay(alignment: .topTrailing) {
+                    Button { model.hideShownPhoto() } label: {
+                        Text("Close").font(.subheadline.weight(.bold)).foregroundStyle(Theme.mainWords)
+                            .padding(.horizontal, 12).frame(height: 28)
+                            .background(Theme.main, in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    // With Pro open, Escape closes Pro first; the next Escape closes the photo.
+                    .keyboardShortcut(proOpen ? nil : KeyboardShortcut.cancelAction)
+                    .padding(8)
+                    .accessibilityIdentifier("viewerClose")
+                }
+                .padding(.trailing, proOpen ? ProPanel.width : 0)
+                .background(.black)
+                .transition(.opacity)
+        } else if let p = model.shownPhoto {
             Group {
                 if let img = PlatformImage.load(p.url) { img.resizable().scaledToFit() } else { Color.clear }
             }

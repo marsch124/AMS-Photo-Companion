@@ -36,6 +36,8 @@ Version 0.5 (build 5), 29 Nov 2026. (Called AMS Photo Companion until 0.2; name 
 - "Brighter / darker" slider with a sun; −3 … +3, number shown like "+0.7", "0", "−1.3".
 
 ### 3.3b Right column, top to bottom (each sign with a small word under it)
+0.7 sizes: the column is 86 pt wide (`SideColumn.width`; 92 before). Each button = the sign (title3) in a box 34 × 22 pt (28 high before) with the word (caption2) directly under it, no gap (2 pt before), the whole label 80 pt wide; 3 pt between buttons (10 before); 6 pt above and below the column (12 before). That is about 38 pt per button (53 before). Mode switch: three rows 78 × 20 pt, 1 pt apart (80 × 22, 4 apart before). Spacers around the shutter at least 2 pt (4 before). Sign and word sizes are unchanged. The column scrolls if the window is lower than its content; in Photo mode with every button showing it needs about 780 pt.
+0.7 Mac: the menus in the column (Flash, Timer, Kind, Hands-free, Frame rate, Time-lapse interval, Helpers, Setups) use `.columnMenu()` = `.menuStyle(.button)`, `.buttonStyle(.plain)`, no menu arrow, so they show the same sign-above-word label as the plain buttons. Before, the Mac drew them as grey pull-down boxes with sign and word side by side. iPad unchanged.
 0.5 additions to the column: "Kind" (3.6f), "Hands-free" (3.6h) and "Setups" (3.6j) are new buttons, each with a small word under it; Kind and Hands-free only in Photo mode.
 1. Flash — bolt; Off / Auto / On; amber when on. Hidden or greyed when the iPhone has no flash.
 2. Timer — Off / 3 s / 10 s; orange when set.
@@ -117,9 +119,22 @@ Slides in from the right; "Done" closes it; every change applies at once. Each v
 - Keep the iPhone still (a stand). Burst, Live Photo, RAW and flash are off for these kinds (`PhotoKind.isSeries`).
 - Not available in Video and Time-lapse.
 
-### 3.6g Show each photo (0.5)
-- Every new photo shows big over the live picture for 2 seconds; a tap hides it. Not during a time-lapse. For a burst: the last photo.
-- Settings switch "Show each photo for 2 s", on at first, kept on that device.
+### 3.6g After each photo (0.5; 0.7: stays open, zoom, flick)
+- Settings › "After each photo" (`AfterPhoto`, key `afterPhoto`, kept on that device): "Keep it open" (`stay`, chosen at first), "Show for 2 s" (`brief`), "Don't show" (`off`). Before 0.7 there was one switch "Show each photo for 2 s" (key `showEachPhoto`): if it was off, the choice starts as "Don't show"; otherwise as "Keep it open" (`AfterPhoto.stored`).
+- Never during a time-lapse. For a burst: each photo takes the place of the one before; the last one stays.
+- Show for 2 s: as 0.5 — big over the live picture for 2 seconds; a tap hides it.
+- Keep it open: the photo covers the live picture (not the column, the strip or the bottom bar, so the shutter, lenses and brightness stay usable) until the yellow "Close" button, top right (red words, 28 pt high; Escape on the Mac). A new photo replaces it and starts at the whole photo. It closes by itself when the link to the iPhone drops.
+- It also closes by itself at the moment the live picture is needed: a countdown, a video recording, a time-lapse or a series (HDR, Focus stack, Night) starts (only the start counts, so the photo a timer or a series ends with stays), or Pick white, Follow or the Movement box is switched on.
+- With the Pro panel open (300 pt on the right of the picture) the open photo is drawn left of it; Escape then closes Pro first and the photo with the next press.
+- The big view (`PhotoViewer`, also used in Photos, see 3.7):
+  - Zoom from 1 (whole photo) to 12× (`ViewerRules.maxZoom`): pinch; the − and + buttons at the bottom (each press ×1.5, `ViewerRules.step`); double tap = whole photo ↔ real size (one dot of the photo = one dot of the screen, at least 2×); on the Mac the scroll wheel or two fingers on the trackpad while the pointer is over the photo.
+  - Between − and + the words "Whole photo" or the zoom with one decimal ("2.3×").
+  - Drag moves a zoomed photo; its edge never comes inside the view (`ViewerRules.clampOffset`). Zooming keeps the middle of the view in the middle.
+  - Arrows at the left edge (newer) and right edge (older), 40 pt dark circles, shown only when there is such a photo; the left and right arrow keys do the same; with the whole photo showing, a sideways flick of 60 pt or more does too (flick left = older).
+  - Pill at the top "2 of 7" (1 = newest), only with two photos or more.
+  - Zoom and position are kept from photo to photo (to compare one spot across shots); a brand-new photo resets them.
+  - The file is read off the main thread, turned upright: first a copy of at most 1600 dots on the long side, 0.15 s later the full one, capped at 6048 dots on the long side (a 48-megapixel photo is shown as about 27). One photo is read at a time (`PhotoDecoder`); a photo stepped past before its turn is skipped. The photo before stays on show until the new one is read. A file that cannot be read shows "This photo cannot be shown here. It is in the iPhone's Photos."
+- Only the iPad/Mac side changed in 0.7; no new message, any iPhone version from 0.6 works.
 
 ### 3.6h Hands-free (0.5)
 - Button "Hands-free" with two switches, both off at first: "Say cheese" (`Command.cheese(Bool)`) and "Raise a hand" (`Command.raiseHand(Bool)`). The button shows a light capsule when either is on (like Burst and Live Photo). Photo mode only; nothing happens while a video records.
@@ -205,6 +220,7 @@ Slides in from the right; "Done" closes it; every change applies at once. Each v
 ### 3.7 Photos
 - Every photo is saved in the iPhone's Photos; a full copy is sent to the iPad/Mac right away (thumbnail in the column). A short note "Saved in the iPhone's Photos" shows for a few seconds.
 - Photos page: this session's photos only; tap one to open it big; full-colour Kodak yellow "Save to Photos" (red words) and Share.
+- 0.7: the big photo there is the same view as 3.6g (zoom, move, arrows, "2 of 7"); the title is the name of the photo on show, and Save to Photos, Share and "Use as ghost" act on that photo.
 - Session copies live in the app's own folder on the iPad/Mac. A new session starts when the app is connected afresh; old copies are cleared then unless saved.
 
 ## 4. iPhone screen
@@ -214,13 +230,13 @@ Slides in from the right; "Done" closes it; every change applies at once. Each v
 
 ## 5. Settings
 Gear with the word "Settings". Contains:
-- Version line "Version 0.6 (6)".
+- Version line "Version 0.7 (9)".
 - How it works (parts: Connect, The live picture, Taking pictures, Photo kinds, Steady shots, Background blur, Hands-free, Movement shutter, Follow focus, Say where to stand, Setups, Ghost, Stream Deck, Helpers, Pro, Video, Your photos, Keep or bin, On the iPhone, Good to know; each one picture, day and night, and a few one-sentence lines).
 - What's new (every version, newest first).
 - Signs in this app.
 - "Save every photo here too" — iPad/Mac; off at first; also saves each incoming copy to Photos on that device.
 - "Dim the iPhone while steered" — iPhone; on at first.
-- "Show each photo for 2 s" — on at first (0.5; see 3.6g).
+- "After each photo" — iPad/Mac; Keep it open (at first) / Show for 2 s / Don't show (0.7; before: the switch "Show each photo for 2 s"; see 3.6g).
 - "Warning sounds" — iPad/Mac; on at first (0.5; see 3.6k).
 - "Shutter sound" — iPad/Mac; on at first (key `shutterSound`, this device only); off = blink only, no sound (0.4).
 Edit pages have Cancel and Save/Done; on the Mac Escape is Cancel.
@@ -275,11 +291,12 @@ Camera state 0.6, all optional: `holdStill`, `steadiness`, `waitingForStill`, `a
 - Rule tests in Core (PhotoCore): lens buttons and labels, zoom selection and clamping, shutter stops and text, ISO/Kelvin/brighter-darker/focus texts, timers and time-lapse intervals, burst count, clock text, tap point rotation, level tilt and "Straight" at < 1°, wire frames, parameter sets, video frames, photo file encoding.
 - 0.5: kinds (counts, focus stack positions, night exposure), cheese words, raised open hand, white gains, series text, wire fields.
 - 0.6: still meter and words, movement share by sensitivity, framing hints, frame rates and slow-motion factor, blur aperture and radius, bin list, wire fields.
-- One screen test that finds things by their identifier.
+- 0.7: the big view (zoom limits, fit, real size and double tap, how far a photo may be moved, neighbours, flick, zoom words) and the stored "After each photo" choice.
+- One screen test that finds things by their identifier; 0.7 adds one for the open photo (Close, older/newer, zoom in, "2 of 3").
 - Apple's run after each push is the safety net.
 
 ## 12. Version
-0.6.2 (build 8), 8 Dec 2026 (0.6.2: the first line of How it works, "Course: learn it with a practice screen" (`guide-course`), opens https://claude.ai/artifact/VcrZxU55H27WWyqH76GFNB in the browser). 0.6.1 (build 7), 1 Dec 2026 (0.6.1: Mac only, the app file is now "AMS Camera Companion.app", before AMSPhotoCompanion.app; module and executable keep the old joined name). 0.6 (build 6), 29 Nov 2026. What's new and How it works are in Settings and come from `Guide.swift`.
+0.7 (build 9), 29 Dec 2026 (tighter right column, Mac menus look like the other buttons, a new photo stays open with zoom and arrows; iPad/Mac side only). 0.6.2 (build 8), 8 Dec 2026 (0.6.2: the first line of How it works, "Course: learn it with a practice screen" (`guide-course`), opens https://claude.ai/artifact/VcrZxU55H27WWyqH76GFNB in the browser). 0.6.1 (build 7), 1 Dec 2026 (0.6.1: Mac only, the app file is now "AMS Camera Companion.app", before AMSPhotoCompanion.app; module and executable keep the old joined name). 0.6 (build 6), 29 Nov 2026. What's new and How it works are in Settings and come from `Guide.swift`.
 
 ## 13. Stream Deck and amsphoto:// links (0.2)
 - Deck Mate page "Photo" (15 keys) comes up by itself when AMS Camera Companion is in front on the Mac. Keys: Shutter, Photo, Video, Time-lapse, Timer (Off → 3 s → 10 s), .5×, 1×, 2×, Zoom in, Zoom out, Brighter, Darker, Lock, Shape (4:3 → 16:9 → 1:1), Photos.

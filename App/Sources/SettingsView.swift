@@ -30,14 +30,15 @@ struct SettingsView: View {
                         Toggle("Shutter sound", isOn: Binding(get: { remote.shutterSound }, set: { remote.shutterSound = $0 }))
                             .tint(Theme.main)
                             .accessibilityIdentifier("shutterSound")
-                        Toggle("Show each photo for 2 s", isOn: Binding(get: { remote.showEachPhoto }, set: { remote.showEachPhoto = $0 }))
-                            .tint(Theme.main)
-                            .accessibilityIdentifier("showEachPhoto")
+                        Picker("After each photo", selection: Binding(get: { remote.afterPhoto }, set: { remote.afterPhoto = $0 })) {
+                            ForEach(AfterPhoto.allCases, id: \.self) { Text($0.title).tag($0) }
+                        }
+                        .accessibilityIdentifier("afterPhoto")
                         Toggle("Warning sounds", isOn: Binding(get: { remote.warningSounds }, set: { remote.warningSounds = $0 }))
                             .tint(Theme.main)
                             .accessibilityIdentifier("warningSounds")
                     } footer: {
-                        Text("Every photo is always saved in the iPhone's Photos. With this on, it is saved here as well. Each photo the iPhone takes blinks the picture white here; with Shutter sound on it also clicks. With Show each photo on, the photo shows big over the live picture for 2 seconds (tap it to hide it; not during a time-lapse). Warning sounds play once when the iPhone's battery drops to 15 % or it gets hot.")
+                        Text("Every photo is always saved in the iPhone's Photos. With this on, it is saved here as well. Each photo the iPhone takes blinks the picture white here; with Shutter sound on it also clicks. After each photo: \"Keep it open\" leaves the new photo over the live picture until you press Close — zoom in to check it is sharp, and use the arrows for the photos before it; \"Show for 2 s\" shows it briefly (tap it to hide it). Not during a time-lapse. Warning sounds play once when the iPhone's battery drops to 15 % or it gets hot.")
                     }
                     if remote.connected {
                         Section {
