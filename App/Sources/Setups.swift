@@ -89,8 +89,11 @@ struct SetupNameSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                TextField("Name", text: $name)
-                    .accessibilityIdentifier("setupName")
+                LabeledContent("Name") {
+                    TextField("Name", text: $name, prompt: Text("For example Evening light"))
+                        .labelsHidden().textFieldStyle(.seen).multilineTextAlignment(.leading)
+                        .accessibilityIdentifier("setupName")
+                }
             }
             .formStyle(.grouped)
             .navigationTitle(title)

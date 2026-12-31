@@ -1,0 +1,4 @@
+0.9.1 — a box you can see
+
+1. Setups › Save setup: there is a clear box beside "Name", with an example inside.
+2. Rename a setup: the same box.

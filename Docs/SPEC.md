@@ -392,3 +392,7 @@ Camera state 0.6, all optional: `holdStill`, `steadiness`, `waitingForStill`, `a
 - Changed: yellow means only "main button" (before also chosen lens, focus square, Locked: 3 uses). These 3 are now white. Burst and Live Photo when on: light circle behind them (before: yellow).
 - Updated: How it works (new part "Stream Deck"; changed "The live picture" and "Taking pictures"), Signs in this app (new "Shape" and "Darkened bands"; "White square", "Locked", "White circle with ×", "White", "Yellow" changed; "Indigo" removed), this specification.
 - Version 0.2 (build 2).
+
+## 0.9.1 (build 12), 31 Dec 2026 — the setup name box
+
+The only typed field (a setup's name, sheets Save setup and Rename) shows the word Name and a framed box (`SeenBox`, `App/Sources/SeenBox.swift`), with "For example Evening light" while empty, on iPhone, iPad and Mac.

@@ -2,8 +2,8 @@ import Foundation
 
 /// The single source for the version the app shows, "What's new", "How it works" and "Signs in this app".
 public enum Guide {
-    public static let appVersion = "0.9"
-    public static let build = "11"
+    public static let appVersion = "0.9.1"
+    public static let build = "12"
 
     public struct Release: Identifiable, Sendable {
         public let version: String
@@ -33,6 +33,9 @@ public enum Guide {
     }
 
     public static let releases: [Release] = [
+        Release(version: "0.9.1 (build 12)", date: "31 Dec 2026", lines: [
+            "Fixed: the box for a setup\u{2019}s name (Save setup and Rename). Before: on the Mac it had no frame, so you could not see where to type. Now: a clear box, by day and by night, with the word Name beside it and an example inside while it is empty.",
+        ]),
         Release(version: "0.9 (build 11)", date: "29 Dec 2026", lines: [
             "New: Bin in the open photo. A Bin button sits beside Close, top right. One press and the photo is binned, exactly as in Sort: its copy on the iPad or Mac goes, and the iPhone lists it and asks before it deletes anything. Before: you had to close the photo, open Photos and then Sort.",
             "New: after Bin the next older photo takes its place, so you can go through a series: look, Bin, look, Bin. After the oldest photo comes the one before it; when none is left, the photo closes.",
